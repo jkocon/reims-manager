@@ -312,6 +312,44 @@ pub fn install_script() -> String {
     )
 }
 
+/// Where reims-ctl keeps VMs by default (paths.rs: XDG_DATA_HOME/reims-ctl/vms).
+pub fn vms_dir() -> PathBuf {
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home().join(".local/share"));
+    data.join("reims-ctl/vms")
+}
+
+/// Puts `text` on the clipboard through wl-copy (Wayland) or xclip/xsel (X11).
+pub fn copy_to_clipboard(text: &str) -> Result<()> {
+    use std::io::Write;
+    let tools: [(&str, &[&str]); 3] = [
+        ("wl-copy", &[]),
+        ("xclip", &["-selection", "clipboard"]),
+        ("xsel", &["--clipboard", "--input"]),
+    ];
+    for (prog, args) in tools {
+        if which(prog) {
+            let mut c = Command::new(prog).args(args).stdin(Stdio::piped()).spawn()?;
+            c.stdin.take().unwrap().write_all(text.as_bytes())?;
+            // wl-copy forks and stays to serve the clipboard; the first process exits at once.
+            c.wait()?;
+            return Ok(());
+        }
+    }
+    bail!("no clipboard tool found (wl-copy, xclip or xsel)")
+}
+
+/// The first port from 2222 that no VM forwards SSH from.
+pub fn free_ssh_port(entries: &[ListEntry]) -> u16 {
+    let taken: Vec<String> = entries
+        .iter()
+        .filter_map(|e| settings(&e.dir).ok())
+        .map(|s| s.ssh_port)
+        .collect();
+    (2222..2300).find(|p| !taken.contains(&p.to_string())).unwrap_or(2222)
+}
+
 pub fn shell_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }

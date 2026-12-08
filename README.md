@@ -13,7 +13,9 @@ Not affiliated with reims-vgpu, Reims-Go or Apple.
 
 🇵🇱 [Po polsku niżej](#po-polsku).
 
-![Reims Manager: a new macOS VM](docs/screenshot.png)
+![Reims Manager: a running macOS VM](docs/screenshot.png)
+
+<img src="docs/new-vm.png" width="49%" alt="New VM">
 
 ## What it does
 
@@ -28,8 +30,10 @@ Not affiliated with reims-vgpu, Reims-Go or Apple.
   window; the steps to finish the install in macOS are shown beside it.
 - **Installer**: a banner while the installer is attached, with *Eject installer*.
 - **System**: `reims-ctl doctor`, downloaded installers (and deleting them), updating reims-vgpu.
+- **Connection**: SSH forwarding with a copyable command and a terminal button, the VM's folder.
 - The QEMU log of each VM, and a bug-report zip (`reims-ctl report`).
-- English and Polish, picked from your locale.
+- Light and dark theme (follows the desktop, toggle in the corner); English and Polish, picked
+  from your locale.
 
 ## Requirements
 

@@ -2,6 +2,7 @@
 // this file wires its commands to the window (ui/app.slint), running each off the UI thread.
 
 mod ctl;
+mod host;
 
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 use std::cell::RefCell;
@@ -23,6 +24,7 @@ struct State {
     gpus: Vec<ctl::Gpu>,
     creating: Option<ctl::Running>,
     create_lines: Vec<String>,
+    downloads: Vec<Download>,
 }
 
 thread_local! {
@@ -130,7 +132,7 @@ fn apply_list(ui: &AppWindow, list: Vec<ctl::ListEntry>) {
         Some(i) => {
             ui.set_selected(i as i32);
             // A VM just made by the window: show it.
-            if ui.get_page() == 0 && ui.get_vm_disk().is_empty() {
+            if ui.get_page() == 0 && ui.get_info().dir.is_empty() {
                 select(ui, i as i32);
             }
         }
@@ -138,7 +140,9 @@ fn apply_list(ui: &AppWindow, list: Vec<ctl::ListEntry>) {
             STATE.with_borrow_mut(|s| s.selected = None);
             ui.set_selected(-1);
             let any = STATE.with_borrow(|s| !s.entries.is_empty());
-            if first && any && ui.get_page() == 2 && std::env::var_os("REIMS_MANAGER_PAGE").is_none() {
+            let forced = std::env::var("REIMS_MANAGER_PAGE").ok();
+            let page = ui.get_page();
+            if first && any && (page == 0 || (page == 2 && forced.is_none())) {
                 ui.set_page(0);
                 select(ui, 0);
             }
@@ -181,10 +185,45 @@ fn show_settings(ui: &AppWindow, s: &ctl::Settings, gpu: i32) {
     ui.set_set_network(s.network);
     ui.set_set_ssh_port(s.ssh_port.clone().into());
     ui.set_set_gpu(gpu);
-    ui.set_vm_disk(s.disk.clone().into());
-    ui.set_vm_installer(s.installer.clone().into());
     ui.set_vm_arm64(s.arm64);
     ui.set_settings_dirty(false);
+    let dir = selected(ui).map(|e| e.dir).unwrap_or_default();
+    let (used, total) = host::disk_usage(std::path::Path::new(&s.disk)).unwrap_or((0, 0));
+    let gpu = STATE.with_borrow(|st| {
+        if gpu > 0 {
+            st.gpus.get(gpu as usize - 1).map(|g| g.name.clone())
+        } else {
+            st.gpus.first().map(|g| g.name.clone())
+        }
+    });
+    ui.set_info(VmInfo {
+        cpus: s.cpus as i32,
+        memory: format!("{} GB", s.memory_gib).into(),
+        disk_used: host::size(used).into(),
+        disk_total: host::size(total).into(),
+        disk_frac: if total > 0 { used as f32 / total as f32 } else { 0.0 },
+        gpu: short_gpu(&gpu.unwrap_or_else(|| "GPU".into())).into(),
+        resolution: s.resolution.split(',').next().unwrap_or("").to_string().into(),
+        displays: s.displays as i32,
+        network: s.network,
+        audio: s.audio,
+        ssh_port: s.ssh_port.clone().into(),
+        installer: !s.installer.is_empty(),
+        dir: tilde(&dir).into(),
+    });
+}
+
+/// "AMD Radeon 680M (RADV REMBRANDT)" → "AMD Radeon 680M": the driver's part says little here.
+fn short_gpu(name: &str) -> String {
+    name.split(" (").next().unwrap_or(name).trim().to_string()
+}
+
+fn tilde(p: &std::path::Path) -> String {
+    let home = ctl::home();
+    match p.strip_prefix(&home) {
+        Ok(rest) => format!("~/{}", rest.display()),
+        Err(_) => p.display().to_string(),
+    }
 }
 
 fn edited_settings(ui: &AppWindow) -> ctl::Settings {
@@ -230,14 +269,17 @@ fn run_doctor(ui: &AppWindow) {
     if ctl::binary().is_none() {
         return;
     }
-    ui.set_doctor_text("…".into());
     background(
         ui,
         || match ctl::run(&["doctor".into()]) {
             Ok(t) => t,
             Err(e) => format!("{e:#}"),
         },
-        |ui, t| ui.set_doctor_text(t.into()),
+        |ui, t| {
+            let checks = parse_checks(&t);
+            ui.set_host_ok(checks.iter().all(|c| c.level < 2));
+            ui.set_checks(ModelRc::new(VecModel::from(checks)));
+        },
     );
 }
 
@@ -252,15 +294,20 @@ fn load_downloads(ui: &AppWindow) {
             Err(e) => format!("{e:#}"),
         },
         |ui, t| {
-            ui.set_has_downloads(!download_names(&t).is_empty());
-            ui.set_downloads_text(t.into());
+            let (rows, total) = parse_downloads(&t);
+            STATE.with_borrow_mut(|s| s.downloads = rows.clone());
+            ui.set_downloads(ModelRc::new(VecModel::from(rows)));
+            ui.set_downloads_total(total.into());
         },
     );
 }
 
-/// The names in `reims-ctl downloads`' table: its first column, below the NAME header.
-fn download_names(table: &str) -> Vec<String> {
-    let mut names = Vec::new();
+/// `reims-ctl downloads`' table (NAME, SIZE, WHAT, columns two spaces apart) and the line
+/// below it that sums them up.
+fn parse_downloads(table: &str) -> (Vec<Download>, String) {
+    let cols = regex::Regex::new(r"\s{2,}").unwrap();
+    let mut rows = Vec::new();
+    let mut total = String::new();
     let mut in_table = false;
     for l in table.lines() {
         if l.starts_with("NAME ") {
@@ -268,13 +315,72 @@ fn download_names(table: &str) -> Vec<String> {
             continue;
         }
         if in_table {
-            match l.split_whitespace().next() {
-                Some(n) if !l.starts_with(' ') => names.push(n.to_string()),
-                _ => break,
+            let parts: Vec<&str> = cols.splitn(l.trim(), 3).collect();
+            if parts.len() == 3 {
+                rows.push(Download {
+                    name: parts[0].into(),
+                    size: parts[1].into(),
+                    what: parts[2].into(),
+                });
+                continue;
             }
+            in_table = false;
+        }
+        if !rows.is_empty() && !l.trim().is_empty() && total.is_empty() {
+            total = l.split(". reims-ctl").next().unwrap_or(l).trim().to_string();
         }
     }
-    names
+    (rows, total)
+}
+
+/// `reims-ctl doctor`'s lines, `ok   name: detail`, `warn ...` or `FAIL ...`; a line that
+/// starts with spaces carries on the one above.
+fn parse_checks(text: &str) -> Vec<Check> {
+    let mut out: Vec<Check> = Vec::new();
+    for l in text.lines() {
+        if l.trim().is_empty() {
+            continue;
+        }
+        let t = l.trim_start();
+        let (word, rest) = t.split_once(char::is_whitespace).unwrap_or((t, ""));
+        let level = match word.to_ascii_lowercase().as_str() {
+            "ok" => 0,
+            "warn" | "warning" | "note" | "info" => 1,
+            "fail" | "error" | "missing" => 2,
+            _ => -1,
+        };
+        if level < 0 || l.starts_with(' ') && !out.is_empty() && level < 0 {
+            if let Some(last) = out.last_mut() {
+                let d = format!("{} {}", last.detail, t);
+                last.detail = d.into();
+            }
+            continue;
+        }
+        let rest = rest.trim();
+        let (name, detail) = rest.split_once(": ").unwrap_or((rest, ""));
+        out.push(Check { level, name: name.into(), detail: detail.into() });
+    }
+    out
+}
+
+fn host_info(ui: &AppWindow) {
+    let dir = ctl::vms_dir();
+    background(ui, move || host::read(&dir), |ui, h| {
+        let used = h.mem_total.saturating_sub(h.mem_avail);
+        ui.set_host(HostInfo {
+            kvm: h.kvm,
+            kernel: h.kernel.into(),
+            cpu_model: h.cpu_model.into(),
+            cores: h.cores as i32,
+            threads: h.threads as i32,
+            mem_used: host::size(used).into(),
+            mem_total: host::size(h.mem_total).into(),
+            mem_avail: host::size(h.mem_avail).into(),
+            mem_frac: if h.mem_total > 0 { used as f32 / h.mem_total as f32 } else { 0.0 },
+            disk_free: host::size(h.disk_free).into(),
+            disk_total: host::size(h.disk_total).into(),
+        });
+    });
 }
 
 /// What doesn't change while the window is open: reims-ctl's version, the GPUs, the host's size.
@@ -322,9 +428,9 @@ fn host_memory_gib() -> i32 {
 fn create(ui: &AppWindow) {
     let name = ui.get_new_name().trim().to_string();
     let mut args = vec!["create".to_string(), name.clone()];
-    args.push(format!("--cpus={}", ui.get_new_cpus()));
-    args.push(format!("--memory={}G", ui.get_new_memory()));
-    args.push(format!("--disk-size={}G", ui.get_new_disk()));
+    args.push(format!("--cpus={}", ui.get_new_cpus().round() as i64));
+    args.push(format!("--memory={}G", ui.get_new_memory().round() as i64));
+    args.push(format!("--disk-size={}G", ui.get_new_disk().round() as i64));
     let res = ui.get_new_resolution().trim().to_string();
     if !res.is_empty() {
         args.push(format!("--resolution={res}"));
@@ -346,6 +452,8 @@ fn create(ui: &AppWindow) {
     ui.set_create_log(STATE.with_borrow(|s| s.create_lines.join("\n")).into());
     ui.set_creating(true);
     ui.set_created(false);
+    ui.set_create_progress(-1.0);
+    ui.set_create_step("".into());
     status(ui, "");
     let w1: Weak<AppWindow> = ui.as_weak();
     let w2 = ui.as_weak();
@@ -360,6 +468,14 @@ fn create(ui: &AppWindow) {
                     s.create_lines.join("\n")
                 });
                 ui.set_create_log(text.into());
+                let last = STATE.with_borrow(|s| s.create_lines.last().cloned().unwrap_or_default());
+                let pct = regex::Regex::new(r"(\d+)% of").unwrap();
+                match pct.captures(&last) {
+                    Some(c) => ui.set_create_progress(c[1].parse::<f32>().unwrap_or(0.0) / 100.0),
+                    None => ui.set_create_progress(-1.0),
+                }
+                let step = last.split_once(": ").map(|(_, r)| r.to_string()).unwrap_or(last);
+                ui.set_create_step(step.into());
             });
         },
         move |r| {
@@ -372,7 +488,8 @@ fn create(ui: &AppWindow) {
                         status(&ui, format!("✔ {name}"));
                         STATE.with_borrow_mut(|s| s.selected = Some(name));
                         // Open the new VM's page once the list has it.
-                        ui.set_vm_disk("".into());
+                        ui.set_info(VmInfo::default());
+                        ui.set_create_progress(1.0);
                         ui.set_page(0);
                         refresh_list(&ui);
                     }
@@ -397,8 +514,8 @@ fn main() -> anyhow::Result<()> {
     ui.set_host_cpus(cpus);
     ui.set_host_memory(mem.max(4));
     // A new VM's defaults, as reims-ctl's own: half the host's memory, 4 to 16 GiB.
-    ui.set_new_cpus((cpus / 2).clamp(2, 8));
-    ui.set_new_memory((mem / 2).clamp(4, 16));
+    ui.set_new_cpus((cpus / 2).clamp(2, 8) as f32);
+    ui.set_new_memory((mem / 2).clamp(4, 16) as f32);
 
     let installed = ctl::binary().is_some();
     ui.set_ctl_installed(installed);
@@ -406,10 +523,17 @@ fn main() -> anyhow::Result<()> {
     // REIMS_MANAGER_PAGE=1 opens on another page (0 VMs, 1 new VM, 2 system), for screenshots.
     if let Some(p) = std::env::var("REIMS_MANAGER_PAGE").ok().and_then(|p| p.parse().ok())
         && installed
-        && (0..=2).contains(&p)
+        && [0, 1, 2, 4].contains(&p)
     {
         ui.set_page(p);
     }
+    // REIMS_MANAGER_THEME=dark|light overrides the desktop's scheme at start.
+    match std::env::var("REIMS_MANAGER_THEME").as_deref() {
+        Ok("dark") => ui.invoke_set_dark(true),
+        Ok("light") => ui.invoke_set_dark(false),
+        _ => {}
+    }
+    host_info(&ui);
     if installed {
         load_static(&ui);
         run_doctor(&ui);
@@ -569,25 +693,62 @@ fn main() -> anyhow::Result<()> {
         let w = ui.as_weak();
         move || load_downloads(&w.unwrap())
     });
-    ui.on_clear_downloads({
+    ui.on_delete_download({
         let w = ui.as_weak();
-        move || {
+        move |name| {
             let ui = w.unwrap();
-            let names = download_names(&ui.get_downloads_text());
-            if names.is_empty() {
-                return;
-            }
-            let mut a = vec!["downloads".to_string(), "delete".into()];
-            a.extend(names);
-            a.push("--yes".into());
+            let a = vec!["downloads".to_string(), "delete".into(), name.to_string(), "--yes".into()];
             background(
                 &ui,
                 move || ctl::run(&a),
                 |ui, r| {
-                    if let Err(e) = r {
-                        status(ui, format!("✘ {}", first_line(&e)));
+                    match r {
+                        Ok(_) => status(ui, "✔"),
+                        Err(e) => status(ui, format!("✘ {}", first_line(&e))),
                     }
                     load_downloads(ui);
+                    host_info(ui);
+                },
+            );
+        }
+    });
+    ui.on_copy({
+        let w = ui.as_weak();
+        move |text| {
+            let ui = w.unwrap();
+            match ctl::copy_to_clipboard(&text) {
+                Ok(()) => status(&ui, format!("✔ {text}")),
+                Err(e) => status(&ui, format!("✘ {}", first_line(&e))),
+            }
+        }
+    });
+    ui.on_ssh_terminal({
+        let w = ui.as_weak();
+        move || {
+            let ui = w.unwrap();
+            let port = ui.get_info().ssh_port.to_string();
+            if let Err(e) = ctl::in_terminal("ssh", &format!("ssh -p {port} 127.0.0.1")) {
+                status(&ui, format!("✘ {}", first_line(&e)));
+            }
+        }
+    });
+    ui.on_enable_ssh({
+        let w = ui.as_weak();
+        move || {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            let port = ctl::free_ssh_port(&STATE.with_borrow(|s| s.entries.clone()));
+            ui.set_busy(true);
+            background(
+                &ui,
+                move || ctl::run(&["set".into(), e.name, format!("--ssh-port={port}")]),
+                |ui, r| {
+                    ui.set_busy(false);
+                    match r {
+                        Ok(_) => status(ui, "✔ SSH"),
+                        Err(e) => status(ui, format!("✘ {}", first_line(&e))),
+                    }
+                    select(ui, ui.get_selected());
                 },
             );
         }
@@ -615,6 +776,15 @@ fn main() -> anyhow::Result<()> {
     });
 
     refresh_list(&ui);
+    let host_timer = slint::Timer::default();
+    {
+        let w = ui.as_weak();
+        host_timer.start(slint::TimerMode::Repeated, Duration::from_secs(5), move || {
+            if let Some(ui) = w.upgrade() {
+                host_info(&ui);
+            }
+        });
+    }
     let timer = slint::Timer::default();
     {
         let w = ui.as_weak();
@@ -634,8 +804,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_download_names() {
+    fn reads_downloads() {
         let t = "NAME                SIZE  WHAT\ntahoe-recovery    1.0 GB  macOS Tahoe recovery\n26.6.2             15 GB  macOS 26.6.2 offline\n\n16 GB in ~/.local/share/reims-ctl/installers. reims-ctl downloads delete NAME deletes one.\n";
-        assert_eq!(download_names(t), ["tahoe-recovery", "26.6.2"]);
+        let (rows, total) = parse_downloads(t);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].name, "tahoe-recovery");
+        assert_eq!(rows[0].size, "1.0 GB");
+        assert_eq!(rows[1].what, "macOS 26.6.2 offline");
+        assert_eq!(total, "16 GB in ~/.local/share/reims-ctl/installers");
+    }
+
+    #[test]
+    fn reads_checks() {
+        let t = "ok   kernel: Linux 7.3\nFAIL reims-util: not installed\n     run reims-ctl update\nwarn usb: 3 devices\n";
+        let c = parse_checks(t);
+        assert_eq!(c.len(), 3);
+        assert_eq!((c[0].level, c[0].name.as_str(), c[0].detail.as_str()), (0, "kernel", "Linux 7.3"));
+        assert_eq!(c[1].level, 2);
+        assert_eq!(c[1].detail, "not installed run reims-ctl update");
+        assert_eq!(c[2].level, 1);
     }
 }

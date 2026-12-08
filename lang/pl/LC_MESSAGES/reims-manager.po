@@ -9,16 +9,32 @@ msgid "1. Choose a language (unless set above).\n2. Disk Utility → View → Sh
 msgstr "1. Wybierz język (jeśli nie ustawiono powyżej).\n2. Narzędzie dyskowe → Widok → Pokaż wszystkie urządzenia → wybierz dysk maszyny, największy \"QEMU NVMe Ctrl Media\" (albo \"QEMU HARDDISK Media\"), ≈ rozmiar dysku powyżej → Wymaż jako APFS, GUID.\n3. Zamknij Narzędzie dyskowe → Zainstaluj ponownie macOS → wybierz ten dysk. Przy instalatorze offline uruchom w Terminalu: sh /Volumes/Installer/install-macos.sh\n4. Maszyna kilka razy się zrestartuje. Gdy pojawi się pulpit macOS, kliknij \"Wysuń instalator\" na stronie maszyny."
 
 msgctxt "AppWindow"
+msgid "13–20 GB up front; installs without the network."
+msgstr "13–20 GB od razu; instaluje się bez sieci."
+
+msgctxt "AppWindow"
+msgid "About 1 GB now; macOS downloads the rest as it installs."
+msgstr "Teraz ok. 1 GB; resztę macOS pobierze podczas instalacji."
+
+msgctxt "AppWindow"
 msgid "Ask at first boot"
 msgstr "Zapytaj przy pierwszym starcie"
+
+msgctxt "AppWindow"
+msgid "Attached: the VM boots macOS Recovery"
+msgstr "Podłączony: maszyna startuje do macOS Recovery"
 
 msgctxt "AppWindow"
 msgid "Audio"
 msgstr "Dźwięk"
 
 msgctxt "AppWindow"
-msgid "Borderless (fills the screen)"
-msgstr "Bez ramki (cały ekran)"
+msgid "Borderless"
+msgstr "Bez ramki"
+
+msgctxt "AppWindow"
+msgid "Broken"
+msgstr "Uszkodzona"
 
 msgctxt "AppWindow"
 msgid "Bug report"
@@ -33,20 +49,32 @@ msgid "Cancel"
 msgstr "Anuluj"
 
 msgctxt "AppWindow"
-msgid "Check again"
-msgstr "Sprawdź ponownie"
+msgid "Changes apply at the VM's next start."
+msgstr "Zmiany zadziałają przy następnym starcie maszyny."
+
+msgctxt "AppWindow"
+msgid "Changes apply when the VM starts."
+msgstr "Zmiany zadziałają przy starcie maszyny."
+
+msgctxt "AppWindow"
+msgid "Checks"
+msgstr "Testy"
+
+msgctxt "AppWindow"
+msgid "Connection"
+msgstr "Połączenie"
 
 msgctxt "AppWindow"
 msgid "Create"
 msgstr "Utwórz"
 
 msgctxt "AppWindow"
-msgid "Delete"
-msgstr "Usuń"
+msgid "Creating…"
+msgstr "Tworzenie…"
 
 msgctxt "AppWindow"
-msgid "Delete all"
-msgstr "Usuń wszystkie"
+msgid "Delete"
+msgstr "Usuń"
 
 msgctxt "AppWindow"
 msgid "Delete {}?"
@@ -57,32 +85,52 @@ msgid "Delete…"
 msgstr "Usuń…"
 
 msgctxt "AppWindow"
-msgid "Disk (GiB)"
-msgstr "Dysk (GiB)"
+msgid "Details"
+msgstr "Szczegóły"
 
 msgctxt "AppWindow"
-msgid "Disk: "
-msgstr "Dysk: "
+msgid "Disk"
+msgstr "Dysk"
 
 msgctxt "AppWindow"
 msgid "Displays"
 msgstr "Ekrany"
 
 msgctxt "AppWindow"
-msgid "Downloaded installers"
-msgstr "Pobrane instalatory"
+msgid "Eject"
+msgstr "Wysuń"
 
 msgctxt "AppWindow"
 msgid "Eject installer"
 msgstr "Wysuń instalator"
 
 msgctxt "AppWindow"
+msgid "Enable"
+msgstr "Włącz"
+
+msgctxt "AppWindow"
+msgid "Folder"
+msgstr "Folder"
+
+msgctxt "AppWindow"
+msgid "Free"
+msgstr "Wolne"
+
+msgctxt "AppWindow"
+msgid "Free space"
+msgstr "Wolne miejsce"
+
+msgctxt "AppWindow"
 msgid "GPU"
 msgstr "GPU"
 
 msgctxt "AppWindow"
-msgid "Host check (reims-ctl doctor)"
-msgstr "Sprawdzenie systemu (reims-ctl doctor)"
+msgid "Graphics"
+msgstr "Grafika"
+
+msgctxt "AppWindow"
+msgid "Host"
+msgstr "Komputer"
 
 msgctxt "AppWindow"
 msgid "Install reims-vgpu"
@@ -97,6 +145,10 @@ msgid "Installer language"
 msgstr "Język instalatora"
 
 msgctxt "AppWindow"
+msgid "Installers"
+msgstr "Instalatory"
+
+msgctxt "AppWindow"
 msgid "Its disk, with macOS and everything in it, is deleted too, unless you keep the files."
 msgstr "Jej dysk, z macOS i całą zawartością, też zostanie usunięty, chyba że zachowasz pliki."
 
@@ -105,8 +157,16 @@ msgid "Keep its files on disk"
 msgstr "Zachowaj pliki na dysku"
 
 msgctxt "AppWindow"
+msgid "Memory"
+msgstr "Pamięć"
+
+msgctxt "AppWindow"
 msgid "Memory (GiB)"
 msgstr "Pamięć (GiB)"
+
+msgctxt "AppWindow"
+msgid "Missing"
+msgstr "Brak"
 
 msgctxt "AppWindow"
 msgid "Name"
@@ -117,6 +177,10 @@ msgid "Network"
 msgstr "Sieć"
 
 msgctxt "AppWindow"
+msgid "New VM"
+msgstr "Nowa maszyna"
+
+msgctxt "AppWindow"
 msgid "New macOS VM"
 msgstr "Nowa maszyna macOS"
 
@@ -125,12 +189,40 @@ msgid "No VMs yet."
 msgstr "Brak maszyn."
 
 msgctxt "AppWindow"
-msgid "Offline, one release (13–20 GB)"
-msgstr "Offline, konkretne wydanie (13–20 GB)"
+msgid "None: the VM boots macOS from its disk"
+msgstr "Brak: maszyna startuje macOS ze swojego dysku"
+
+msgctxt "AppWindow"
+msgid "Nothing downloaded."
+msgstr "Nic nie pobrano."
+
+msgctxt "AppWindow"
+msgid "Off"
+msgstr "Wyłączone"
+
+msgctxt "AppWindow"
+msgid "Off — turn on Remote Login in macOS too"
+msgstr "Wyłączone — włącz też Logowanie zdalne w macOS"
+
+msgctxt "AppWindow"
+msgid "Offline — one release"
+msgstr "Offline — konkretne wydanie"
+
+msgctxt "AppWindow"
+msgid "On"
+msgstr "Włączone"
+
+msgctxt "AppWindow"
+msgid "Open"
+msgstr "Otwórz"
 
 msgctxt "AppWindow"
 msgid "Open folder"
 msgstr "Otwórz folder"
+
+msgctxt "AppWindow"
+msgid "Paused"
+msgstr "Wstrzymana"
 
 msgctxt "AppWindow"
 msgid "Pick a VM on the left, or make a new one."
@@ -141,16 +233,20 @@ msgid "Power off"
 msgstr "Wyłącz zasilanie"
 
 msgctxt "AppWindow"
-msgid "Progress"
-msgstr "Postęp"
+msgid "Processor"
+msgstr "Procesor"
 
 msgctxt "AppWindow"
-msgid "QEMU log"
-msgstr "Log QEMU"
+msgid "RAM"
+msgstr "RAM"
 
 msgctxt "AppWindow"
-msgid "Recovery, newest Tahoe (≈1 GB)"
-msgstr "Recovery, najnowsze Tahoe (≈1 GB)"
+msgid "Ready"
+msgstr "Gotowe"
+
+msgctxt "AppWindow"
+msgid "Recovery — newest Tahoe"
+msgstr "Recovery — najnowsze Tahoe"
 
 msgctxt "AppWindow"
 msgid "Refresh"
@@ -173,8 +269,12 @@ msgid "Resume"
 msgstr "Wznów"
 
 msgctxt "AppWindow"
-msgid "Revert"
-msgstr "Cofnij"
+msgid "Running"
+msgstr "Działa"
+
+msgctxt "AppWindow"
+msgid "Running (headless)"
+msgstr "Działa (bez okna)"
 
 msgctxt "AppWindow"
 msgid "SSH port"
@@ -185,8 +285,24 @@ msgid "Save"
 msgstr "Zapisz"
 
 msgctxt "AppWindow"
-msgid "Settings (apply at next start)"
-msgstr "Ustawienia (od następnego startu)"
+msgid "Settings of {}"
+msgstr "Ustawienia: {}"
+
+msgctxt "AppWindow"
+msgid "Settings…"
+msgstr "Ustawienia…"
+
+msgctxt "AppWindow"
+msgid "Shared (NAT)"
+msgstr "Współdzielona (NAT)"
+
+msgctxt "AppWindow"
+msgid "Shut down"
+msgstr "Wyłącz"
+
+msgctxt "AppWindow"
+msgid "Start"
+msgstr "Uruchom"
 
 msgctxt "AppWindow"
 msgid "Start headless"
@@ -197,8 +313,24 @@ msgid "Start when ready"
 msgstr "Uruchom po utworzeniu"
 
 msgctxt "AppWindow"
+msgid "Stopped"
+msgstr "Zatrzymana"
+
+msgctxt "AppWindow"
+msgid "Storage"
+msgstr "Dysk"
+
+msgctxt "AppWindow"
 msgid "System"
 msgstr "System"
+
+msgctxt "AppWindow"
+msgid "Technical info"
+msgstr "Informacje techniczne"
+
+msgctxt "AppWindow"
+msgid "Terminal"
+msgstr "Terminal"
 
 msgctxt "AppWindow"
 msgid "The macOS installer is attached. First start: in Recovery open Disk Utility, erase the VM's disk (the largest \"QEMU NVMe Ctrl Media\") as APFS, then choose Reinstall macOS. When macOS is installed, eject the installer."
@@ -225,45 +357,29 @@ msgid "Welcome"
 msgstr "Witaj"
 
 msgctxt "AppWindow"
-msgid "broken"
-msgstr "uszkodzona"
+msgid "cores"
+msgstr "rdzeni"
+
+msgctxt "AppWindow"
+msgid "free"
+msgstr "wolne"
+
+msgctxt "AppWindow"
+msgid "macOS downloads kept for your next VM. Delete one to get its space back; a later VM downloads it again."
+msgstr "Pobrane instalatory macOS, trzymane dla kolejnych maszyn. Usuń, żeby odzyskać miejsce; nowa maszyna pobierze je ponownie."
 
 msgctxt "AppWindow"
 msgid "macOS is downloaded straight from Apple. reims-vgpu's drivers need macOS 26.4 (Tahoe) or later."
 msgstr "macOS jest pobierany prosto od Apple. Sterowniki reims-vgpu wymagają macOS 26.4 (Tahoe) lub nowszego."
 
 msgctxt "AppWindow"
+msgid "of"
+msgstr "z"
+
+msgctxt "AppWindow"
 msgid "off"
 msgstr "wyłączony"
 
 msgctxt "AppWindow"
-msgid "paused"
-msgstr "wstrzymana"
-
-msgctxt "AppWindow"
-msgid "running"
-msgstr "działa"
-
-msgctxt "AppWindow"
-msgid "running (headless)"
-msgstr "działa (bez okna)"
-
-msgctxt "AppWindow"
-msgid "stopped"
-msgstr "zatrzymana"
-
-msgctxt "AppWindow"
-msgid "■ Shut down"
-msgstr "■ Wyłącz"
-
-msgctxt "AppWindow"
-msgid "▶ Start"
-msgstr "▶ Uruchom"
-
-msgctxt "AppWindow"
-msgid "⚙ System"
-msgstr "⚙ System"
-
-msgctxt "AppWindow"
-msgid "＋ New VM"
-msgstr "＋ Nowa maszyna"
+msgid "threads"
+msgstr "wątków"
