@@ -1,0 +1,25 @@
+[package]
+name = "reims-manager"
+version = "0.1.0"
+edition = "2024"
+description = "Desktop manager for macOS VMs on Linux, a GUI for reims-vgpu's reims-ctl"
+license = "Apache-2.0"
+repository = "https://github.com/jkocon/reims-manager"
+readme = "README.md"
+
+[dependencies]
+anyhow = "1"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+slint = { version = "1.18", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "accessibility"] }
+toml = "0.9"
+
+[build-dependencies]
+slint-build = "1.18"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

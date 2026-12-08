@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Reims Manager
+GenericName=macOS Virtual Machines
+GenericName[pl]=Maszyny wirtualne macOS
+Comment=Create and run GPU-accelerated macOS VMs with reims-vgpu
+Comment[pl]=Twórz i uruchamiaj maszyny wirtualne macOS z akceleracją GPU (reims-vgpu)
+Exec=reims-manager
+Icon=reims-manager
+Terminal=false
+Categories=System;Emulator;
+Keywords=macOS;VM;virtual machine;QEMU;KVM;reims;
+StartupWMClass=reims-manager

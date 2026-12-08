@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#3a1747"/>
+      <stop offset="0.55" stop-color="#150d24"/>
+      <stop offset="1" stop-color="#07070d"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3563"/>
+      <stop offset="1" stop-color="#141a33"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c58bff"/>
+      <stop offset="1" stop-color="#6f8cff"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="24" fill="url(#bg)"/>
+  <!-- glow -->
+  <rect x="22" y="28" width="84" height="58" rx="8" fill="none" stroke="#b86bff" stroke-opacity="0.18" stroke-width="14"/>
+  <rect x="22" y="28" width="84" height="58" rx="8" fill="none" stroke="#9fb4ff" stroke-opacity="0.35" stroke-width="7"/>
+  <!-- monitor -->
+  <rect x="22" y="28" width="84" height="58" rx="8" fill="url(#body)" stroke="#e3e9ff" stroke-width="2.5"/>
+  <rect x="29" y="35" width="70" height="44" rx="4" fill="url(#screen)" opacity="0.9"/>
+  <!-- window inside the screen: a VM -->
+  <rect x="38" y="42" width="52" height="30" rx="3" fill="#141a33" stroke="#ffffff" stroke-width="2"/>
+  <circle cx="44" cy="47.5" r="1.8" fill="#ff7b8a"/>
+  <circle cx="50" cy="47.5" r="1.8" fill="#ffd27b"/>
+  <circle cx="56" cy="47.5" r="1.8" fill="#7bffa8"/>
+  <path d="M46 64 l6 -6 l-6 -6" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M56 65 h12" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- stand -->
+  <path d="M56 86 l-4 12 h24 l-4 -12" fill="url(#body)" stroke="#e3e9ff" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M44 99 h40" stroke="#e3e9ff" stroke-width="3" stroke-linecap="round"/>
+</svg>

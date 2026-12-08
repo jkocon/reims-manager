@@ -1,0 +1,269 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pl\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgctxt "AppWindow"
+msgid "1. Choose a language (unless set above).\n2. Disk Utility → View → Show All Devices → pick the VM's disk, the largest \"QEMU NVMe Ctrl Media\" (or \"QEMU HARDDISK Media\"), ≈ the disk size above → Erase as APFS, GUID.\n3. Close Disk Utility → Reinstall macOS → pick that disk. With the offline installer run in Terminal: sh /Volumes/Installer/install-macos.sh\n4. The VM restarts several times. When the macOS desktop is up, press \"Eject installer\" on the VM's page."
+msgstr "1. Wybierz język (jeśli nie ustawiono powyżej).\n2. Narzędzie dyskowe → Widok → Pokaż wszystkie urządzenia → wybierz dysk maszyny, największy \"QEMU NVMe Ctrl Media\" (albo \"QEMU HARDDISK Media\"), ≈ rozmiar dysku powyżej → Wymaż jako APFS, GUID.\n3. Zamknij Narzędzie dyskowe → Zainstaluj ponownie macOS → wybierz ten dysk. Przy instalatorze offline uruchom w Terminalu: sh /Volumes/Installer/install-macos.sh\n4. Maszyna kilka razy się zrestartuje. Gdy pojawi się pulpit macOS, kliknij \"Wysuń instalator\" na stronie maszyny."
+
+msgctxt "AppWindow"
+msgid "Ask at first boot"
+msgstr "Zapytaj przy pierwszym starcie"
+
+msgctxt "AppWindow"
+msgid "Audio"
+msgstr "Dźwięk"
+
+msgctxt "AppWindow"
+msgid "Borderless (fills the screen)"
+msgstr "Bez ramki (cały ekran)"
+
+msgctxt "AppWindow"
+msgid "Bug report"
+msgstr "Raport błędu"
+
+msgctxt "AppWindow"
+msgid "CPUs"
+msgstr "Procesory"
+
+msgctxt "AppWindow"
+msgid "Cancel"
+msgstr "Anuluj"
+
+msgctxt "AppWindow"
+msgid "Check again"
+msgstr "Sprawdź ponownie"
+
+msgctxt "AppWindow"
+msgid "Create"
+msgstr "Utwórz"
+
+msgctxt "AppWindow"
+msgid "Delete"
+msgstr "Usuń"
+
+msgctxt "AppWindow"
+msgid "Delete all"
+msgstr "Usuń wszystkie"
+
+msgctxt "AppWindow"
+msgid "Delete {}?"
+msgstr "Usunąć {}?"
+
+msgctxt "AppWindow"
+msgid "Delete…"
+msgstr "Usuń…"
+
+msgctxt "AppWindow"
+msgid "Disk (GiB)"
+msgstr "Dysk (GiB)"
+
+msgctxt "AppWindow"
+msgid "Disk: "
+msgstr "Dysk: "
+
+msgctxt "AppWindow"
+msgid "Displays"
+msgstr "Ekrany"
+
+msgctxt "AppWindow"
+msgid "Downloaded installers"
+msgstr "Pobrane instalatory"
+
+msgctxt "AppWindow"
+msgid "Eject installer"
+msgstr "Wysuń instalator"
+
+msgctxt "AppWindow"
+msgid "GPU"
+msgstr "GPU"
+
+msgctxt "AppWindow"
+msgid "Host check (reims-ctl doctor)"
+msgstr "Sprawdzenie systemu (reims-ctl doctor)"
+
+msgctxt "AppWindow"
+msgid "Install reims-vgpu"
+msgstr "Zainstaluj reims-vgpu"
+
+msgctxt "AppWindow"
+msgid "Installer"
+msgstr "Instalator"
+
+msgctxt "AppWindow"
+msgid "Installer language"
+msgstr "Język instalatora"
+
+msgctxt "AppWindow"
+msgid "Its disk, with macOS and everything in it, is deleted too, unless you keep the files."
+msgstr "Jej dysk, z macOS i całą zawartością, też zostanie usunięty, chyba że zachowasz pliki."
+
+msgctxt "AppWindow"
+msgid "Keep its files on disk"
+msgstr "Zachowaj pliki na dysku"
+
+msgctxt "AppWindow"
+msgid "Memory (GiB)"
+msgstr "Pamięć (GiB)"
+
+msgctxt "AppWindow"
+msgid "Name"
+msgstr "Nazwa"
+
+msgctxt "AppWindow"
+msgid "Network"
+msgstr "Sieć"
+
+msgctxt "AppWindow"
+msgid "New macOS VM"
+msgstr "Nowa maszyna macOS"
+
+msgctxt "AppWindow"
+msgid "No VMs yet."
+msgstr "Brak maszyn."
+
+msgctxt "AppWindow"
+msgid "Offline, one release (13–20 GB)"
+msgstr "Offline, konkretne wydanie (13–20 GB)"
+
+msgctxt "AppWindow"
+msgid "Open folder"
+msgstr "Otwórz folder"
+
+msgctxt "AppWindow"
+msgid "Pick a VM on the left, or make a new one."
+msgstr "Wybierz maszynę po lewej albo utwórz nową."
+
+msgctxt "AppWindow"
+msgid "Power off"
+msgstr "Wyłącz zasilanie"
+
+msgctxt "AppWindow"
+msgid "Progress"
+msgstr "Postęp"
+
+msgctxt "AppWindow"
+msgid "QEMU log"
+msgstr "Log QEMU"
+
+msgctxt "AppWindow"
+msgid "Recovery, newest Tahoe (≈1 GB)"
+msgstr "Recovery, najnowsze Tahoe (≈1 GB)"
+
+msgctxt "AppWindow"
+msgid "Refresh"
+msgstr "Odśwież"
+
+msgctxt "AppWindow"
+msgid "Reims Manager runs macOS virtual machines with GPU acceleration, using reims-vgpu (github.com/steelbrain/reims-vgpu). Its tool, reims-ctl, is not installed yet.\n\nThe installer opens in a terminal: it clones reims-vgpu, installs the build's packages with pacman/apt/dnf (it asks for your password), Rust through rustup, and builds the library and QEMU. The first build takes 10–30 minutes.\n\nThe host needs KVM, a Vulkan GPU driver and Linux 7.2 or later."
+msgstr "Reims Manager uruchamia maszyny wirtualne macOS z akceleracją GPU, korzystając z reims-vgpu (github.com/steelbrain/reims-vgpu). Jego narzędzie, reims-ctl, nie jest jeszcze zainstalowane.\n\nInstalator otworzy się w terminalu: sklonuje reims-vgpu, zainstaluje pakiety do budowania przez pacman/apt/dnf (zapyta o hasło), Rusta przez rustup i zbuduje bibliotekę oraz QEMU. Pierwsza budowa trwa 10–30 minut.\n\nSystem potrzebuje KVM, sterownika Vulkan dla GPU i jądra Linux 7.2 lub nowszego."
+
+msgctxt "AppWindow"
+msgid "Release"
+msgstr "Wydanie"
+
+msgctxt "AppWindow"
+msgid "Resolution"
+msgstr "Rozdzielczość"
+
+msgctxt "AppWindow"
+msgid "Resume"
+msgstr "Wznów"
+
+msgctxt "AppWindow"
+msgid "Revert"
+msgstr "Cofnij"
+
+msgctxt "AppWindow"
+msgid "SSH port"
+msgstr "Port SSH"
+
+msgctxt "AppWindow"
+msgid "Save"
+msgstr "Zapisz"
+
+msgctxt "AppWindow"
+msgid "Settings (apply at next start)"
+msgstr "Ustawienia (od następnego startu)"
+
+msgctxt "AppWindow"
+msgid "Start headless"
+msgstr "Uruchom bez okna"
+
+msgctxt "AppWindow"
+msgid "Start when ready"
+msgstr "Uruchom po utworzeniu"
+
+msgctxt "AppWindow"
+msgid "System"
+msgstr "System"
+
+msgctxt "AppWindow"
+msgid "The macOS installer is attached. First start: in Recovery open Disk Utility, erase the VM's disk (the largest \"QEMU NVMe Ctrl Media\") as APFS, then choose Reinstall macOS. When macOS is installed, eject the installer."
+msgstr "Instalator macOS jest podłączony. Pierwszy start: w Recovery otwórz Narzędzie dyskowe, wymaż dysk maszyny (największy \"QEMU NVMe Ctrl Media\") jako APFS, potem wybierz Zainstaluj ponownie macOS. Po instalacji macOS wysuń instalator."
+
+msgctxt "AppWindow"
+msgid "Then, in the VM window"
+msgstr "Potem, w oknie maszyny"
+
+msgctxt "AppWindow"
+msgid "Update reims-vgpu"
+msgstr "Aktualizuj reims-vgpu"
+
+msgctxt "AppWindow"
+msgid "VM"
+msgstr "Maszyna"
+
+msgctxt "AppWindow"
+msgid "Virtual machines"
+msgstr "Maszyny wirtualne"
+
+msgctxt "AppWindow"
+msgid "Welcome"
+msgstr "Witaj"
+
+msgctxt "AppWindow"
+msgid "broken"
+msgstr "uszkodzona"
+
+msgctxt "AppWindow"
+msgid "macOS is downloaded straight from Apple. reims-vgpu's drivers need macOS 26.4 (Tahoe) or later."
+msgstr "macOS jest pobierany prosto od Apple. Sterowniki reims-vgpu wymagają macOS 26.4 (Tahoe) lub nowszego."
+
+msgctxt "AppWindow"
+msgid "off"
+msgstr "wyłączony"
+
+msgctxt "AppWindow"
+msgid "paused"
+msgstr "wstrzymana"
+
+msgctxt "AppWindow"
+msgid "running"
+msgstr "działa"
+
+msgctxt "AppWindow"
+msgid "running (headless)"
+msgstr "działa (bez okna)"
+
+msgctxt "AppWindow"
+msgid "stopped"
+msgstr "zatrzymana"
+
+msgctxt "AppWindow"
+msgid "■ Shut down"
+msgstr "■ Wyłącz"
+
+msgctxt "AppWindow"
+msgid "▶ Start"
+msgstr "▶ Uruchom"
+
+msgctxt "AppWindow"
+msgid "⚙ System"
+msgstr "⚙ System"
+
+msgctxt "AppWindow"
+msgid "＋ New VM"
+msgstr "＋ Nowa maszyna"

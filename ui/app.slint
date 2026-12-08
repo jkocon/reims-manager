@@ -1,0 +1,433 @@
+import {
+    Button, CheckBox, ComboBox, GroupBox, LineEdit, ListView, Palette, ScrollView, SpinBox,
+    Spinner, Switch, TextEdit, VerticalBox, HorizontalBox, GridBox
+} from "std-widgets.slint";
+
+export struct VmItem {
+    name: string,
+    state: string,   // running, paused, stopped, broken
+    why: string,
+    headless: bool,
+}
+
+component StateDot inherits Rectangle {
+    in property <string> state;
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background: state == "running" ? #3fb950 : state == "paused" ? #d29922 : state == "broken" ? #f85149 : #6e7681;
+}
+
+component SideItem inherits Rectangle {
+    in property <string> text;
+    in property <string> state;
+    in property <bool> selected;
+    in property <bool> dot: true;
+    callback clicked;
+    height: 38px;
+    border-radius: 6px;
+    background: selected ? Palette.accent-background.with-alpha(0.25) : touch.has-hover ? Palette.alternate-background : transparent;
+    touch := TouchArea { clicked => { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        alignment: LayoutAlignment.start;
+        if root.dot: StateDot { state: root.state; y: (parent.height - self.height) / 2; }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            font-weight: root.selected ? 600 : 400;
+            overflow: elide;
+        }
+    }
+}
+
+component Hint inherits Text {
+    color: Palette.foreground.with-alpha(0.65);
+    wrap: word-wrap;
+    font-size: 12px;
+}
+
+component Mono inherits TextEdit {
+    read-only: true;
+    font-size: 12px;
+    wrap: no-wrap;
+}
+
+export component AppWindow inherits Window {
+    title: "Reims Manager";
+    icon: @image-url("../packaging/reims-manager.svg");
+    preferred-width: 1060px;
+    preferred-height: 720px;
+    min-width: 820px;
+    min-height: 560px;
+
+    // --- state from Rust ---
+    in property <bool> ctl-installed: true;
+    in property <string> ctl-version;
+    in property <[VmItem]> vms;
+    in-out property <int> selected: -1;
+    // 0 = VM, 1 = new VM, 2 = system, 3 = first run (no reims-ctl)
+    in-out property <int> page: 2;
+    in property <string> status;
+    in property <bool> busy;
+
+    // --- VM page ---
+    in property <string> vm-disk;
+    in property <string> vm-installer;
+    in property <bool> vm-arm64;
+    in property <string> vm-log;
+    in property <[string]> gpu-names;
+    in-out property <int> set-cpus: 4;
+    in-out property <int> set-memory: 8;
+    in-out property <int> set-displays: 1;
+    in-out property <string> set-resolution: "1920x1080";
+    in-out property <bool> set-borderless;
+    in-out property <bool> set-audio: true;
+    in-out property <bool> set-network: true;
+    in-out property <string> set-ssh-port;
+    in-out property <int> set-gpu: 0;
+    in property <bool> settings-dirty;
+    in property <int> host-cpus: 8;
+    in property <int> host-memory: 16;
+
+    // --- new VM page ---
+    in-out property <string> new-name: "mac";
+    in-out property <int> new-source: 0;   // 0 recovery (latest Tahoe), 1 offline release
+    in-out property <string> new-release: "";
+    in-out property <int> new-cpus: 4;
+    in-out property <int> new-memory: 8;
+    in-out property <int> new-disk: 128;
+    in-out property <string> new-resolution: "1920x1080";
+    in-out property <int> new-lang: 0;
+    in-out property <bool> new-start: true;
+    in property <bool> creating;
+    in property <bool> created;
+    in property <string> create-log;
+
+    // --- system page ---
+    in property <string> doctor-text;
+    in property <string> downloads-text;
+    in property <bool> has-downloads;
+
+    callback select(int);
+    callback settings-edited();
+    callback start(bool);       // headless?
+    callback stop(bool);        // force?
+    callback resume();
+    callback eject();
+    callback save-settings();
+    callback revert-settings();
+    callback delete-vm(bool);   // keep files?
+    callback report();
+    callback open-folder();
+    callback load-log();
+    callback create();
+    callback cancel-create();
+    callback run-doctor();
+    callback load-downloads();
+    callback clear-downloads();
+    callback update-ctl();
+    callback install-ctl();
+
+    property <VmItem> vm: selected >= 0 && selected < vms.length ? vms[selected] : { name: "", state: "", why: "" };
+    property <bool> running: vm.state == "running" || vm.state == "paused";
+    property <bool> confirm-delete;
+
+    HorizontalLayout {
+        // ---------------- sidebar ----------------
+        Rectangle {
+            width: 230px;
+            background: Palette.alternate-background;
+            VerticalLayout {
+                padding: 10px;
+                spacing: 4px;
+                HorizontalLayout {
+                    padding: 6px;
+                    padding-bottom: 12px;
+                    spacing: 10px;
+                    Image { source: @image-url("../packaging/reims-manager.svg"); width: 28px; height: 28px; }
+                    Text { text: "Reims Manager"; font-size: 17px; font-weight: 700; vertical-alignment: center; }
+                }
+                Text { text: @tr("Virtual machines"); font-size: 11px; color: Palette.foreground.with-alpha(0.6); }
+                if vms.length == 0 && ctl-installed: Hint { text: @tr("No VMs yet."); }
+                ListView {
+                    vertical-stretch: 1;
+                    for v[i] in vms: SideItem {
+                        text: v.name;
+                        state: v.state;
+                        selected: page == 0 && selected == i;
+                        clicked => { page = 0; root.select(i); }
+                    }
+                }
+                SideItem {
+                    text: @tr("＋ New VM");
+                    dot: false;
+                    selected: page == 1;
+                    clicked => { if (ctl-installed) { page = 1; } }
+                }
+                SideItem {
+                    text: @tr("⚙ System");
+                    dot: false;
+                    selected: page == 2 || page == 3;
+                    clicked => { page = ctl-installed ? 2 : 3; root.run-doctor(); root.load-downloads(); }
+                }
+            }
+        }
+
+        // ---------------- content ----------------
+        VerticalLayout {
+            horizontal-stretch: 1;
+
+            // ===== first run =====
+            if page == 3: VerticalBox {
+                padding: 28px;
+                spacing: 14px;
+                Text { text: @tr("Welcome"); font-size: 24px; font-weight: 700; }
+                Hint {
+                    font-size: 14px;
+                    text: @tr("Reims Manager runs macOS virtual machines with GPU acceleration, using reims-vgpu (github.com/steelbrain/reims-vgpu). Its tool, reims-ctl, is not installed yet.\n\nThe installer opens in a terminal: it clones reims-vgpu, installs the build's packages with pacman/apt/dnf (it asks for your password), Rust through rustup, and builds the library and QEMU. The first build takes 10–30 minutes.\n\nThe host needs KVM, a Vulkan GPU driver and Linux 7.2 or later.");
+                }
+                HorizontalLayout {
+                    alignment: LayoutAlignment.start;
+                    Button { text: @tr("Install reims-vgpu"); primary: true; clicked => { root.install-ctl(); } }
+                }
+                Hint { text: root.status; }
+                Rectangle { vertical-stretch: 1; }
+            }
+
+            // ===== VM =====
+            if page == 0 && selected >= 0: VerticalBox {
+                padding: 20px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    StateDot { state: vm.state; width: 14px; height: 14px; border-radius: 7px; y: (parent.height - self.height) / 2; }
+                    Text { text: vm.name; font-size: 22px; font-weight: 700; vertical-alignment: center; }
+                    Text {
+                        vertical-alignment: center;
+                        color: Palette.foreground.with-alpha(0.65);
+                        text: vm.state == "running" ? (vm.headless ? @tr("running (headless)") : @tr("running"))
+                            : vm.state == "paused" ? @tr("paused") : vm.state == "broken" ? @tr("broken") : @tr("stopped");
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    if busy: Spinner { indeterminate: true; width: 22px; height: 22px; y: (parent.height - self.height) / 2; }
+                }
+                if vm.why != "": Hint { text: vm.why; }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: LayoutAlignment.start;
+                    if !running: Button { text: @tr("▶ Start"); primary: true; enabled: !busy && vm.state != "broken"; clicked => { root.start(false); } }
+                    if !running: Button { text: @tr("Start headless"); enabled: !busy && vm.state != "broken"; clicked => { root.start(true); } }
+                    if running: Button { text: @tr("■ Shut down"); enabled: !busy; clicked => { root.stop(false); } }
+                    if running: Button { text: @tr("Power off"); enabled: !busy; clicked => { root.stop(true); } }
+                    if vm.state == "paused": Button { text: @tr("Resume"); primary: true; enabled: !busy; clicked => { root.resume(); } }
+                    Button { text: @tr("Open folder"); clicked => { root.open-folder(); } }
+                    Button { text: @tr("Bug report"); enabled: !busy; clicked => { root.report(); } }
+                    Button { text: @tr("Delete…"); enabled: !busy && !running; clicked => { confirm-delete = true; } }
+                }
+
+                if vm-installer != "": Rectangle {
+                    border-radius: 6px;
+                    background: Palette.accent-background.with-alpha(0.12);
+                    HorizontalLayout {
+                        padding: 10px;
+                        spacing: 10px;
+                        Hint {
+                            horizontal-stretch: 1;
+                            font-size: 13px;
+                            color: Palette.foreground;
+                            text: @tr("The macOS installer is attached. First start: in Recovery open Disk Utility, erase the VM's disk (the largest \"QEMU NVMe Ctrl Media\") as APFS, then choose Reinstall macOS. When macOS is installed, eject the installer.");
+                        }
+                        Button { text: @tr("Eject installer"); enabled: !busy; clicked => { root.eject(); } }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 14px;
+                    vertical-stretch: 1;
+                    // settings
+                    GroupBox {
+                        title: @tr("Settings (apply at next start)");
+                        width: 360px;
+                        VerticalLayout {
+                            spacing: 8px;
+                            GridLayout {
+                                spacing: 8px;
+                                Row { Text { text: @tr("CPUs"); vertical-alignment: center; } SpinBox { minimum: 1; maximum: host-cpus; value <=> set-cpus; edited => { root.settings-edited(); } } }
+                                Row { Text { text: @tr("Memory (GiB)"); vertical-alignment: center; } SpinBox { minimum: 2; maximum: host-memory; value <=> set-memory; edited => { root.settings-edited(); } } }
+                                Row { Text { text: @tr("Displays"); vertical-alignment: center; } SpinBox { minimum: 1; maximum: 4; value <=> set-displays; enabled: !vm-arm64; edited => { root.settings-edited(); } } }
+                                Row { Text { text: @tr("Resolution"); vertical-alignment: center; } LineEdit { text <=> set-resolution; placeholder-text: "1920x1080"; edited => { root.settings-edited(); } } }
+                                Row { Text { text: @tr("GPU"); vertical-alignment: center; } ComboBox { model: gpu-names; current-index <=> set-gpu; selected => { root.settings-edited(); } } }
+                                Row { Text { text: @tr("SSH port"); vertical-alignment: center; } LineEdit { text <=> set-ssh-port; placeholder-text: @tr("off"); input-type: number; edited => { root.settings-edited(); } } }
+                            }
+                            CheckBox { text: @tr("Borderless (fills the screen)"); checked <=> set-borderless; toggled => { root.settings-edited(); } }
+                            CheckBox { text: @tr("Audio"); checked <=> set-audio; toggled => { root.settings-edited(); } }
+                            CheckBox { text: @tr("Network"); checked <=> set-network; toggled => { root.settings-edited(); } }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: LayoutAlignment.end;
+                                Button { text: @tr("Revert"); enabled: settings-dirty; clicked => { root.revert-settings(); } }
+                                Button { text: @tr("Save"); primary: true; enabled: settings-dirty && !busy; clicked => { root.save-settings(); } }
+                            }
+                            Hint { text: @tr("Disk: ") + vm-disk; }
+                            Rectangle { vertical-stretch: 1; }
+                        }
+                    }
+                    // log
+                    GroupBox {
+                        title: @tr("QEMU log");
+                        horizontal-stretch: 1;
+                        VerticalLayout {
+                            spacing: 6px;
+                            Mono { text: vm-log; wrap: word-wrap; vertical-stretch: 1; }
+                            HorizontalLayout { alignment: LayoutAlignment.end; Button { text: @tr("Refresh"); clicked => { root.load-log(); } } }
+                        }
+                    }
+                }
+                Hint { text: root.status; }
+            }
+            if page == 0 && selected < 0: VerticalBox {
+                padding: 28px;
+                Text { text: @tr("Pick a VM on the left, or make a new one."); font-size: 15px; }
+                Rectangle { vertical-stretch: 1; }
+            }
+
+            // ===== new VM =====
+            if page == 1: VerticalBox {
+                padding: 20px;
+                spacing: 12px;
+                Text { text: @tr("New macOS VM"); font-size: 22px; font-weight: 700; }
+                Hint { text: @tr("macOS is downloaded straight from Apple. reims-vgpu's drivers need macOS 26.4 (Tahoe) or later."); }
+                HorizontalLayout {
+                    spacing: 14px;
+                    vertical-stretch: 1;
+                    GroupBox {
+                        title: @tr("VM");
+                        width: 380px;
+                        enabled: !creating;
+                        VerticalLayout {
+                            spacing: 8px;
+                            GridLayout {
+                                spacing: 8px;
+                                Row { Text { text: @tr("Name"); vertical-alignment: center; } LineEdit { text <=> new-name; } }
+                                Row { Text { text: @tr("Installer"); vertical-alignment: center; }
+                                    ComboBox {
+                                        model: [@tr("Recovery, newest Tahoe (≈1 GB)"), @tr("Offline, one release (13–20 GB)")];
+                                        current-index <=> new-source;
+                                    }
+                                }
+                                if new-source == 1: Row { Text { text: @tr("Release"); vertical-alignment: center; } LineEdit { text <=> new-release; placeholder-text: "26.6.2 / tahoe"; } }
+                                Row { Text { text: @tr("CPUs"); vertical-alignment: center; } SpinBox { minimum: 1; maximum: host-cpus; value <=> new-cpus; } }
+                                Row { Text { text: @tr("Memory (GiB)"); vertical-alignment: center; } SpinBox { minimum: 4; maximum: host-memory; value <=> new-memory; } }
+                                Row { Text { text: @tr("Disk (GiB)"); vertical-alignment: center; } SpinBox { minimum: 64; maximum: 2048; step-size: 16; value <=> new-disk; } }
+                                Row { Text { text: @tr("Resolution"); vertical-alignment: center; } LineEdit { text <=> new-resolution; } }
+                                Row { Text { text: @tr("Installer language"); vertical-alignment: center; }
+                                    ComboBox { model: [@tr("Ask at first boot"), "English (US)"]; current-index <=> new-lang; }
+                                }
+                            }
+                            CheckBox { text: @tr("Start when ready"); checked <=> new-start; }
+                            HorizontalLayout {
+                                alignment: LayoutAlignment.end;
+                                spacing: 8px;
+                                if creating: Button { text: @tr("Cancel"); clicked => { root.cancel-create(); } }
+                                Button { text: @tr("Create"); primary: true; enabled: !creating && new-name != ""; clicked => { root.create(); } }
+                            }
+                            Rectangle { vertical-stretch: 1; }
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 10px;
+                        GroupBox {
+                            title: @tr("Progress");
+                            vertical-stretch: 1;
+                            HorizontalLayout {
+                                Mono { text: create-log; }
+                            }
+                        }
+                        GroupBox {
+                            title: @tr("Then, in the VM window");
+                            Hint {
+                                font-size: 13px;
+                                color: Palette.foreground;
+                                text: @tr("1. Choose a language (unless set above).\n2. Disk Utility → View → Show All Devices → pick the VM's disk, the largest \"QEMU NVMe Ctrl Media\" (or \"QEMU HARDDISK Media\"), ≈ the disk size above → Erase as APFS, GUID.\n3. Close Disk Utility → Reinstall macOS → pick that disk. With the offline installer run in Terminal: sh /Volumes/Installer/install-macos.sh\n4. The VM restarts several times. When the macOS desktop is up, press \"Eject installer\" on the VM's page.");
+                            }
+                        }
+                    }
+                }
+                Hint { text: root.status; }
+            }
+
+            // ===== system =====
+            if page == 2: VerticalBox {
+                padding: 20px;
+                spacing: 12px;
+                HorizontalLayout {
+                    Text { text: @tr("System"); font-size: 22px; font-weight: 700; }
+                    Rectangle { horizontal-stretch: 1; }
+                    Text { text: ctl-version; vertical-alignment: center; color: Palette.foreground.with-alpha(0.6); }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: LayoutAlignment.start;
+                    Button { text: @tr("Check again"); clicked => { root.run-doctor(); } }
+                    Button { text: @tr("Update reims-vgpu"); clicked => { root.update-ctl(); } }
+                }
+                HorizontalLayout {
+                    spacing: 14px;
+                    vertical-stretch: 1;
+                    GroupBox {
+                        title: @tr("Host check (reims-ctl doctor)");
+                        horizontal-stretch: 3;
+                        Mono { text: doctor-text; wrap: word-wrap; }
+                    }
+                    GroupBox {
+                        title: @tr("Downloaded installers");
+                        horizontal-stretch: 2;
+                        VerticalLayout {
+                            spacing: 6px;
+                            Mono { text: downloads-text; wrap: word-wrap; vertical-stretch: 1; }
+                            HorizontalLayout {
+                                alignment: LayoutAlignment.end;
+                                spacing: 8px;
+                                Button { text: @tr("Refresh"); clicked => { root.load-downloads(); } }
+                                Button { text: @tr("Delete all"); enabled: has-downloads; clicked => { root.clear-downloads(); } }
+                            }
+                        }
+                    }
+                }
+                Hint { text: root.status; }
+            }
+        }
+    }
+
+    // ---------------- delete confirmation ----------------
+    if confirm-delete: dlg := Rectangle {
+        background: #000000a0;
+        TouchArea { }
+        property <bool> keep;
+        Rectangle {
+            width: 440px;
+            height: 190px;
+            border-radius: 10px;
+            background: Palette.background;
+            drop-shadow-blur: 20px;
+            drop-shadow-color: #00000080;
+            VerticalBox {
+                padding: 18px;
+                Text { text: @tr("Delete {}?", vm.name); font-size: 17px; font-weight: 700; }
+                Hint { text: @tr("Its disk, with macOS and everything in it, is deleted too, unless you keep the files."); }
+                CheckBox { text: @tr("Keep its files on disk"); checked <=> dlg.keep; }
+                HorizontalLayout {
+                    alignment: LayoutAlignment.end;
+                    spacing: 8px;
+                    Button { text: @tr("Cancel"); clicked => { confirm-delete = false; } }
+                    Button { text: @tr("Delete"); primary: true; clicked => { confirm-delete = false; root.delete-vm(dlg.keep); } }
+                }
+            }
+        }
+    }
+}
