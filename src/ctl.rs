@@ -142,6 +142,8 @@ pub struct ListEntry {
     pub dir: PathBuf,
     pub state: String,
     #[serde(default)]
+    pub pid: Option<u32>,
+    #[serde(default)]
     pub why: Option<String>,
     #[serde(default)]
     pub headless: bool,

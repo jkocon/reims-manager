@@ -5,6 +5,8 @@ export struct VmItem {
     state: string,   // running, paused, stopped, broken
     why: string,
     headless: bool,
+    shot: image,
+    has-shot: bool,
 }
 
 export struct VmInfo {
@@ -219,15 +221,21 @@ component Wallpaper inherits Rectangle {
 
 component VmThumb inherits Rectangle {
     in property <bool> lit: true;
+    in property <image> shot;
+    in property <bool> has-shot;
     width: 26px;
     height: 26px;
     border-radius: 7px;
     clip: true;
-    Wallpaper { lit: root.lit; border-radius: 7px; }
+    if !root.has-shot: Wallpaper { lit: root.lit; border-radius: 7px; }
+    if root.has-shot: Image { width: parent.width; height: parent.height; source: root.shot; image-fit: cover; }
+    if root.has-shot && !root.lit: Rectangle { background: #000000a0; }
 }
 
 component Monitor inherits Rectangle {
     in property <string> state;
+    in property <image> screen;
+    in property <bool> has-screen;
     property <bool> on: state == "running" || state == "paused";
     width: 300px;
     height: 230px;
@@ -259,6 +267,23 @@ component Monitor inherits Rectangle {
             height: parent.height - 16px;
             border-radius: 9px;
             lit: root.on;
+        }
+        // The VM's own screen, its latest capture; dimmed once it stops.
+        if root.has-screen: Rectangle {
+            x: 8px;
+            y: 8px;
+            width: parent.width - 16px;
+            height: parent.height - 16px;
+            border-radius: 9px;
+            clip: true;
+            background: black;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.screen;
+                image-fit: cover;
+            }
+            Rectangle { background: root.on ? transparent : #000000b0; }
         }
         if root.state == "paused": Rectangle {
             x: 8px;
@@ -305,6 +330,8 @@ component NavItem inherits Rectangle {
     in property <color> icon-bg: Theme.accent;
     in property <bool> vm: false;
     in property <string> state;
+    in property <image> shot;
+    in property <bool> has-shot;
     in property <bool> selected;
     in property <bool> badge: false;
     in property <color> badge-color: Theme.ok;
@@ -317,7 +344,7 @@ component NavItem inherits Rectangle {
         padding-left: 8px;
         padding-right: 12px;
         spacing: 10px;
-        if root.vm: VmThumb { lit: root.state == "running" || root.state == "paused"; y: (parent.height - self.height) / 2; }
+        if root.vm: VmThumb { lit: root.state == "running" || root.state == "paused"; shot: root.shot; has-shot: root.has-shot; y: (parent.height - self.height) / 2; }
         if !root.vm: Rectangle {
             width: 26px;
             height: 26px;
@@ -596,6 +623,8 @@ export component AppWindow inherits Window {
 
     // --- VM page ---
     in property <VmInfo> info;
+    in property <image> vm-screen;
+    in property <bool> vm-has-screen;
     in property <bool> vm-arm64;
     in property <string> vm-log;
     in property <[string]> gpu-names;
@@ -720,6 +749,8 @@ export component AppWindow inherits Window {
                         vm: true;
                         text: v.name;
                         state: v.state;
+                        shot: v.shot;
+                        has-shot: v.has-shot;
                         selected: page == 0 && selected == i;
                         clicked => { page = 0; root.select(i); }
                     }
@@ -825,7 +856,7 @@ export component AppWindow inherits Window {
                                 VerticalLayout {
                                     spacing: 10px;
                                     alignment: LayoutAlignment.start;
-                                    HorizontalLayout { alignment: LayoutAlignment.center; Monitor { state: vm.state; } }
+                                    HorizontalLayout { alignment: LayoutAlignment.center; Monitor { state: vm.state; screen: vm-screen; has-screen: vm-has-screen; } }
                                     Text { text: vm.name; color: Theme.text; font-size: 26px; font-weight: 700; horizontal-alignment: center; overflow: elide; }
                                     HorizontalLayout {
                                         alignment: LayoutAlignment.center;

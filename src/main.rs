@@ -3,8 +3,9 @@
 
 mod ctl;
 mod host;
+mod screen;
 
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -25,6 +26,59 @@ struct State {
     creating: Option<ctl::Running>,
     create_lines: Vec<String>,
     downloads: Vec<Download>,
+    /// Each VM's latest screen, by name, kept while the window is open.
+    frames: std::collections::HashMap<String, slint::SharedPixelBuffer<slint::Rgb8Pixel>>,
+}
+
+/// A screen capture is under way: the next waits for it.
+static CAPTURING: AtomicBool = AtomicBool::new(false);
+
+/// Shows the selected VM's latest screen on the monitor, or its wallpaper where there is none.
+fn show_frame(ui: &AppWindow) {
+    let frame = STATE.with_borrow(|s| s.selected.as_ref().and_then(|n| s.frames.get(n).cloned()));
+    match frame {
+        Some(buf) => {
+            ui.set_vm_screen(slint::Image::from_rgb8(buf));
+            ui.set_vm_has_screen(true);
+        }
+        None => ui.set_vm_has_screen(false),
+    }
+}
+
+/// Captures the selected VM's screen, where its page shows and it runs.
+fn capture_screen(ui: &AppWindow) {
+    if ui.get_page() != 0 {
+        return;
+    }
+    let Some(e) = selected(ui) else { return };
+    let Some(pid) = e.pid.filter(|_| e.state == "running") else { return };
+    if CAPTURING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let name = e.name.clone();
+    background(ui, move || screen::capture(pid), move |ui, r| {
+        CAPTURING.store(false, Ordering::SeqCst);
+        // A guest that has not drawn yet, or a display reims-ctl is busy with: try next time.
+        let Ok(f) = r else { return };
+        let buf = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::clone_from_slice(
+            &f.rgb,
+            f.width as u32,
+            f.height as u32,
+        );
+        STATE.with_borrow_mut(|s| s.frames.insert(name.clone(), buf.clone()));
+        show_frame(ui);
+        // The sidebar's thumbnail too.
+        let vms = ui.get_vms();
+        for i in 0..vms.row_count() {
+            if let Some(mut item) = vms.row_data(i)
+                && item.name == name.as_str()
+            {
+                item.shot = slint::Image::from_rgb8(buf.clone());
+                item.has_shot = true;
+                vms.set_row_data(i, item);
+            }
+        }
+    });
 }
 
 thread_local! {
@@ -118,11 +172,16 @@ fn apply_list(ui: &AppWindow, list: Vec<ctl::ListEntry>) {
     let items: Vec<VmItem> = STATE.with_borrow(|s| {
         s.entries
             .iter()
-            .map(|e| VmItem {
-                name: e.name.clone().into(),
-                state: e.state.clone().into(),
-                why: e.why.clone().unwrap_or_default().into(),
-                headless: e.headless,
+            .map(|e| {
+                let shot = s.frames.get(&e.name).cloned();
+                VmItem {
+                    name: e.name.clone().into(),
+                    state: e.state.clone().into(),
+                    why: e.why.clone().unwrap_or_default().into(),
+                    headless: e.headless,
+                    has_shot: shot.is_some(),
+                    shot: shot.map(slint::Image::from_rgb8).unwrap_or_default(),
+                }
             })
             .collect()
     });
@@ -172,6 +231,8 @@ fn select(ui: &AppWindow, i: i32) {
         }
         Err(e) => status(ui, format!("✘ {}", first_line(&e))),
     }
+    show_frame(ui);
+    capture_screen(ui);
     load_log(ui);
 }
 
@@ -782,6 +843,15 @@ fn main() -> anyhow::Result<()> {
         host_timer.start(slint::TimerMode::Repeated, Duration::from_secs(5), move || {
             if let Some(ui) = w.upgrade() {
                 host_info(&ui);
+            }
+        });
+    }
+    let screen_timer = slint::Timer::default();
+    {
+        let w = ui.as_weak();
+        screen_timer.start(slint::TimerMode::Repeated, Duration::from_secs(3), move || {
+            if let Some(ui) = w.upgrade() {
+                capture_screen(&ui);
             }
         });
     }

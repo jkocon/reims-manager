@@ -23,6 +23,8 @@ Not affiliated with reims-vgpu, Reims-Go or Apple.
   its installer (which asks before it installs packages).
 - **VMs**: the list with live state (running, paused, stopped); start (with or without a window),
   shut down, power off, resume a VM paused on a full disk, open its folder, delete it.
+- **Live screen**: the VM page's monitor (and its sidebar thumbnail) shows the guest's screen,
+  captured every 3 s through QEMU's QMP `screendump` while the VM runs, as `reims-ctl view` does.
 - **Settings**: CPUs, memory, displays (1–4), resolution, borderless, GPU, audio, network, SSH
   port. Only what you changed is passed to `reims-ctl set`; it applies at the next start.
 - **New VM**: name, macOS (the newest Tahoe through Apple's recovery image, or one exact release
@@ -73,6 +75,7 @@ z akceleracją GPU — nakładka na [reims-vgpu](https://github.com/steelbrain/r
 (`reims-ctl`), linuksowy odpowiednik [Reims-Go](https://github.com/Nwflower/Reims-Go).
 
 - pierwsze uruchomienie: instalacja reims-vgpu jednym przyciskiem (w terminalu),
+- podgląd ekranu maszyny na żywo na monitorze (QMP `screendump` co 3 s),
 - lista maszyn ze stanem, start / wyłączenie / wznowienie / usunięcie,
 - ustawienia: CPU, RAM, ekrany, rozdzielczość, GPU, dźwięk, sieć, port SSH,
 - kreator nowej maszyny z postępem pobierania i instrukcją instalacji macOS,
