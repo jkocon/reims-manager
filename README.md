@@ -11,8 +11,6 @@ VMs' settings, so the window, `reims-ctl`'s TUI and its CLI always agree.
 Inspired by [Reims-Go](https://github.com/Nwflower/Reims-Go), which does the same for Windows.
 Not affiliated with reims-vgpu, Reims-Go or Apple.
 
-🇵🇱 [Po polsku niżej](#po-polsku).
-
 ![Reims Manager: a running macOS VM](docs/screenshot.png)
 
 <img src="docs/new-vm.png" width="49%" alt="New VM">
@@ -97,32 +95,3 @@ all. The VM's name comes from `~/.config/reims-manager/boot.conf` (`vm=NAME`), e
 ## License
 
 Apache-2.0.
-
----
-
-## Po polsku
-
-**Reims Manager** to okienkowa aplikacja do maszyn wirtualnych **macOS na Linuksie**
-z akceleracją GPU — nakładka na [reims-vgpu](https://github.com/steelbrain/reims-vgpu)
-(`reims-ctl`), linuksowy odpowiednik [Reims-Go](https://github.com/Nwflower/Reims-Go).
-
-- pierwsze uruchomienie: instalacja reims-vgpu jednym przyciskiem (w terminalu),
-- podgląd ekranu maszyny na żywo na monitorze (QMP `screendump` co 3 s),
-- migawki, urządzenia USB, przekierowanie portów i podłączanie monitorów na żywo,
-- lista maszyn ze stanem, start / wyłączenie / wznowienie / usunięcie,
-- ustawienia: CPU, RAM, ekrany, rozdzielczość, GPU, dźwięk, sieć, port SSH,
-- kreator nowej maszyny z postępem pobierania i instrukcją instalacji macOS,
-- `reims-ctl doctor`, pobrane instalatory, aktualizacja reims-vgpu.
-
-Instalacja: `./install.sh` (buduje przez cargo, instaluje do `~/.local`).
-
-### Start prosto do macOS
-
-`sudo ./boot/install.sh` dodaje pozycję **macOS (Reims)** do menu Limine oraz **macOS** do menu
-startowego UEFI (w laptopach ASUS: Esc albo F8 przy włączaniu). Startuje ten sam Linux, ale zamiast pulpitu pokazuje ekran wyboru
-grafiki (XG Mobile / wbudowany RTX / Radeon; tylko podłączone karty, przy jednej od razu startuje;
-przełączanie przez Asus GPU Tray na żywo), ustawia
-kartę maszynie i uruchamia macOS na pełnym ekranie. Po wyłączeniu macOS: wybór ponownie, pulpit
-Linuxa albo wyłączenie komputera (samo po 60 s). `--uninstall` usuwa wszystko.
-
-![Ekran startowy](docs/boot-choose.png)
