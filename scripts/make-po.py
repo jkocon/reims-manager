@@ -151,6 +151,31 @@ pl.update({
  'Number keys choose, Enter takes the highlighted one.': 'Klawisze z numerami wybierają, Enter wybiera podświetloną kartę.',
 })
 
+pl.update({
+ "A device given to the VM is macOS's while it runs and comes back when it stops.": 'Urządzenie dane maszynie należy do macOS, póki działa, i wraca po jej zatrzymaniu.',
+ 'Add': 'Dodaj',
+ 'Fix': 'Napraw',
+ 'LAN': 'LAN',
+ 'Lose changes since?': 'Stracić późniejsze zmiany?',
+ 'Name, e.g. before the update': 'Nazwa, np. przed aktualizacją',
+ 'No USB devices.': 'Brak urządzeń USB.',
+ 'No ports forwarded besides SSH.': 'Poza SSH żadne porty nie są przekierowane.',
+ "None yet. A snapshot keeps the VM's disks and settings, so you can go back to them.": 'Jeszcze żadnej. Migawka zachowuje dyski i ustawienia maszyny, żeby można było do nich wrócić.',
+ 'Plug a display in or out while macOS runs': 'Podłącz lub odłącz monitor, gdy macOS działa',
+ 'Port forwarding': 'Przekierowanie portów',
+ 'Restore': 'Przywróć',
+ 'Shut macOS down to take or restore a snapshot.': 'Wyłącz macOS, żeby zrobić albo przywrócić migawkę.',
+ 'Snapshots': 'Migawki',
+ 'Sure?': 'Na pewno?',
+ 'Take snapshot': 'Zrób migawkę',
+ "This user cannot open USB devices yet: reims-ctl's udev rule is missing.": 'Ten użytkownik nie może jeszcze otwierać urządzeń USB: brakuje reguły udev reims-ctl.',
+ 'USB devices': 'Urządzenia USB',
+ 'from the LAN too': 'także z sieci LAN',
+ 'host port': 'port komputera',
+ 'macOS': 'macOS',
+ 'macOS port': 'port macOS',
+})
+
 missing = [i for i in ids if i not in pl]
 if missing:
     print("MISSING:", missing); sys.exit(1)

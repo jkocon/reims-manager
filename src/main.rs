@@ -3,6 +3,7 @@
 
 mod boot;
 mod ctl;
+mod extras;
 mod host;
 mod screen;
 
@@ -27,6 +28,8 @@ struct State {
     creating: Option<ctl::Running>,
     create_lines: Vec<String>,
     downloads: Vec<Download>,
+    /// The selected VM's forwarded ports, as vm.toml has them.
+    forwards: Vec<extras::Fwd>,
     /// Each VM's latest screen, by name, kept while the window is open.
     frames: std::collections::HashMap<String, slint::SharedPixelBuffer<slint::Rgb8Pixel>>,
 }
@@ -235,6 +238,96 @@ fn select(ui: &AppWindow, i: i32) {
     show_frame(ui);
     capture_screen(ui);
     load_log(ui);
+    load_extras(ui);
+}
+
+/// Snapshots, USB devices, forwarded ports and plugged displays of the selected VM, read off the
+/// UI thread (reims-ctl takes a moment for each).
+fn load_extras(ui: &AppWindow) {
+    let Some(e) = selected(ui) else { return };
+    let live = e.state == "running" && !STATE.with_borrow(|s| s.loaded.arm64);
+    background(
+        ui,
+        move || {
+            let snaps = ctl::run(&["snapshot".into(), "list".into(), e.name.clone()])
+                .map(|t| extras::parse_snapshots(&t))
+                .unwrap_or_default();
+            let usb = ctl::run(&["usb".into(), e.name.clone()]).map(|t| extras::parse_usb(&t)).unwrap_or_default();
+            let fwd = extras::forwards(&e.dir);
+            let disp = if live {
+                ctl::run(&["displays".into(), e.name.clone()]).ok().map(|t| extras::parse_displays(&t))
+            } else {
+                None
+            };
+            (e.name, snaps, usb, fwd, disp)
+        },
+        |ui, (name, snaps, usb, fwd, disp)| {
+            // The user went to another VM meanwhile.
+            if selected(ui).map(|e| e.name) != Some(name) {
+                return;
+            }
+            ui.set_snapshots(ModelRc::new(VecModel::from(
+                snaps
+                    .into_iter()
+                    .map(|s| SnapshotItem { name: s.name.into(), taken: s.taken.into(), space: s.space.into() })
+                    .collect::<Vec<_>>(),
+            )));
+            ui.set_usb_locked(usb.iter().any(|u| u.note.contains("can't open")));
+            ui.set_usb_devices(ModelRc::new(VecModel::from(
+                usb.into_iter()
+                    .map(|u| UsbItem {
+                        id: u.id.into(),
+                        name: u.name.into(),
+                        kind: u.kind.into(),
+                        given: u.given,
+                        note: u.note.into(),
+                    })
+                    .collect::<Vec<_>>(),
+            )));
+            ui.set_forwards(ModelRc::new(VecModel::from(
+                fwd.iter()
+                    .map(|f| ForwardItem {
+                        label: format!(
+                            "{}  {}:{}  →  {}{}",
+                            if f.udp { "UDP" } else { "TCP" },
+                            if f.lan { "0.0.0.0" } else { "127.0.0.1" },
+                            f.host_port,
+                            if f.guest_addr.is_empty() { String::new() } else { format!("{}:", f.guest_addr) },
+                            f.guest_port
+                        )
+                        .into(),
+                        lan: f.lan,
+                    })
+                    .collect::<Vec<_>>(),
+            )));
+            STATE.with_borrow_mut(|s| s.forwards = fwd);
+            match disp {
+                Some(d) => {
+                    ui.set_displays_on(ModelRc::new(VecModel::from(d.to_vec())));
+                    ui.set_displays_live(true);
+                }
+                None => ui.set_displays_live(false),
+            }
+        },
+    );
+}
+
+/// A reims-ctl command for the extras: busy while it runs, its last line as the status, then the
+/// extras read again.
+fn extras_command(ui: &AppWindow, args: Vec<String>) {
+    ui.set_busy(true);
+    background(
+        ui,
+        move || ctl::run(&args),
+        |ui, r| {
+            ui.set_busy(false);
+            match r {
+                Ok(t) => status(ui, t.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("✔").to_string()),
+                Err(e) => status(ui, format!("✘ {}", first_line(&e))),
+            }
+            load_extras(ui);
+        },
+    );
 }
 
 fn show_settings(ui: &AppWindow, s: &ctl::Settings, gpu: i32) {
@@ -597,6 +690,9 @@ fn main() -> anyhow::Result<()> {
     if std::env::var("REIMS_MANAGER_ON_TOP").as_deref() == Ok("1") {
         ui.set_on_top(true);
     }
+    if let Some(px) = std::env::var("REIMS_MANAGER_SCROLL").ok().and_then(|v| v.parse::<f32>().ok()) {
+        ui.set_test_scroll(px);
+    }
     if std::env::var("REIMS_MANAGER_DIALOG").as_deref() == Ok("settings") {
         ui.set_show_settings(true);
     }
@@ -824,6 +920,91 @@ fn main() -> anyhow::Result<()> {
                     select(ui, ui.get_selected());
                 },
             );
+        }
+    });
+    ui.on_take_snapshot({
+        let w = ui.as_weak();
+        move |name| {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            ui.set_new_snapshot("".into());
+            extras_command(&ui, vec!["snapshot".into(), "take".into(), e.name, name.trim().to_string()]);
+        }
+    });
+    ui.on_restore_snapshot({
+        let w = ui.as_weak();
+        move |name| {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            extras_command(&ui, vec!["snapshot".into(), "restore".into(), e.name, name.to_string(), "--yes".into()]);
+        }
+    });
+    ui.on_delete_snapshot({
+        let w = ui.as_weak();
+        move |name| {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            extras_command(&ui, vec!["snapshot".into(), "delete".into(), e.name, name.to_string(), "--yes".into()]);
+        }
+    });
+    ui.on_usb_set({
+        let w = ui.as_weak();
+        move |id, give| {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            let flag = if give { "--add" } else { "--remove" };
+            extras_command(&ui, vec!["usb".into(), e.name, flag.into(), id.to_string()]);
+        }
+    });
+    ui.on_install_usb_rule(|| {
+        // The rule reims-ctl's install script writes (`reims-ctl usb --help`).
+        let script = r#"echo 'Installing /etc/udev/rules.d/70-reims-ctl-usb.rules (USB devices to the kvm group and to you):'
+printf '%s\n' 'SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}!="09", GROUP="kvm", MODE="0664", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-reims-ctl-usb.rules >/dev/null &&
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=usb"#;
+        let _ = ctl::in_terminal("Reims Manager: USB", script);
+    });
+    ui.on_add_forward({
+        let w = ui.as_weak();
+        move || {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            let (Ok(host), Ok(guest)) = (ui.get_fwd_host().trim().parse::<u16>(), ui.get_fwd_guest().trim().parse::<u16>())
+            else {
+                status(&ui, "✘ 1–65535");
+                return;
+            };
+            let mut list = STATE.with_borrow(|s| s.forwards.clone());
+            list.push(extras::Fwd {
+                udp: ui.get_fwd_proto() == 1,
+                lan: ui.get_fwd_lan(),
+                host_port: host,
+                guest_addr: String::new(),
+                guest_port: guest,
+            });
+            ui.set_fwd_host("".into());
+            ui.set_fwd_guest("".into());
+            extras_command(&ui, extras::forward_args(&e.name, &list));
+        }
+    });
+    ui.on_remove_forward({
+        let w = ui.as_weak();
+        move |i| {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            let mut list = STATE.with_borrow(|s| s.forwards.clone());
+            if (i as usize) < list.len() {
+                list.remove(i as usize);
+                extras_command(&ui, extras::forward_args(&e.name, &list));
+            }
+        }
+    });
+    ui.on_plug_display({
+        let w = ui.as_weak();
+        move |d, on| {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            let flag = if on { "--connect" } else { "--disconnect" };
+            extras_command(&ui, vec!["displays".into(), e.name, flag.into(), d.to_string()]);
         }
     });
     ui.on_update_ctl({

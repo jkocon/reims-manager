@@ -32,6 +32,11 @@ Not affiliated with reims-vgpu, Reims-Go or Apple.
   window; the steps to finish the install in macOS are shown beside it.
 - **Installer**: a banner while the installer is attached, with *Eject installer*.
 - **System**: `reims-ctl doctor`, downloaded installers (and deleting them), updating reims-vgpu.
+- **Snapshots**: take, restore and delete them (`reims-ctl snapshot`), with the VM shut down.
+- **USB devices**: give the VM a device of this host, or take it back, with a switch each
+  (`reims-ctl usb`); a button installs reims-ctl's udev rule where it is missing.
+- **Port forwarding** besides SSH, TCP or UDP, from this host or the LAN (`set --forward`).
+- **Displays**: plug a running VM's displays 2–4 in or out (`reims-ctl displays`).
 - **Connection**: SSH forwarding with a copyable command and a terminal button, the VM's folder.
 - The QEMU log of each VM, and a bug-report zip (`reims-ctl report`).
 - Light and dark theme (follows the desktop, toggle in the corner); English and Polish, picked
@@ -103,6 +108,7 @@ z akceleracją GPU — nakładka na [reims-vgpu](https://github.com/steelbrain/r
 
 - pierwsze uruchomienie: instalacja reims-vgpu jednym przyciskiem (w terminalu),
 - podgląd ekranu maszyny na żywo na monitorze (QMP `screendump` co 3 s),
+- migawki, urządzenia USB, przekierowanie portów i podłączanie monitorów na żywo,
 - lista maszyn ze stanem, start / wyłączenie / wznowienie / usunięcie,
 - ustawienia: CPU, RAM, ekrany, rozdzielczość, GPU, dźwięk, sieć, port SSH,
 - kreator nowej maszyny z postępem pobierania i instrukcją instalacji macOS,

@@ -45,6 +45,25 @@ export struct Check {
     detail: string,
 }
 
+export struct SnapshotItem {
+    name: string,
+    taken: string,
+    space: string,
+}
+
+export struct UsbItem {
+    id: string,
+    name: string,
+    kind: string,
+    given: bool,
+    note: string,
+}
+
+export struct ForwardItem {
+    label: string,
+    lan: bool,
+}
+
 export struct Download {
     name: string,
     size: string,
@@ -780,6 +799,37 @@ component LogView inherits Rectangle {
     }
 }
 
+// A button that asks once more: the first click arms it ("Sure?"), the second does it.
+component ConfirmBtn inherits Btn {
+    in property <string> label;
+    in property <string> confirm;
+    callback confirmed;
+    property <bool> armed;
+    text: armed ? confirm : label;
+    kind: armed ? "danger" : "secondary";
+    clicked => {
+        if armed { armed = false; root.confirmed(); } else { armed = true; disarm.running = true; }
+    }
+    disarm := Timer { interval: 4s; running: false; triggered => { armed = false; self.running = false; } }
+}
+
+// One of a running VM's displays, plugged in or not.
+component DisplayChip inherits Rectangle {
+    in property <int> number;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback toggled;
+    width: 40px;
+    height: 30px;
+    border-radius: 8px;
+    background: on ? Theme.accent : ta.has-hover && enabled ? Theme.hover : Theme.field;
+    border-width: 1px;
+    border-color: on ? Theme.accent : Theme.border;
+    opacity: enabled ? 1 : 0.6;
+    ta := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.toggled(); } }
+    Text { text: root.number + 1; color: root.on ? white : Theme.text; font-weight: 650; horizontal-alignment: center; vertical-alignment: center; }
+}
+
 export component AppWindow inherits Window {
     title: "Reims Manager";
     icon: @image-url("../packaging/reims-manager.svg");
@@ -809,6 +859,17 @@ export component AppWindow inherits Window {
     in property <bool> vm-arm64;
     in property <string> vm-log;
     in property <[string]> gpu-names;
+    in property <[SnapshotItem]> snapshots;
+    in property <[UsbItem]> usb-devices;
+    in property <bool> usb-locked;   // reims-ctl cannot open the devices (its udev rule is missing)
+    in property <[ForwardItem]> forwards;
+    in property <[bool]> displays-on: [true, false, false, false];
+    in property <bool> displays-live;  // a running x86-64 VM whose displays can be plugged
+    in-out property <string> new-snapshot;
+    in-out property <int> fwd-proto;
+    in-out property <string> fwd-host;
+    in-out property <string> fwd-guest;
+    in-out property <bool> fwd-lan;
     in-out property <int> set-cpus: 4;
     in-out property <int> set-memory: 8;
     in-out property <int> set-displays: 1;
@@ -865,12 +926,21 @@ export component AppWindow inherits Window {
     callback copy(string);
     callback ssh-terminal();
     callback enable-ssh();
+    callback take-snapshot(string);
+    callback restore-snapshot(string);
+    callback delete-snapshot(string);
+    callback usb-set(string, bool);
+    callback install-usb-rule();
+    callback add-forward();
+    callback remove-forward(int);
+    callback plug-display(int, bool);
 
     property <VmItem> vm: selected >= 0 && selected < vms.length ? vms[selected] : { name: "", state: "", why: "" };
     property <bool> running: vm.state == "running" || vm.state == "paused";
     property <bool> confirm-delete;
     in-out property <bool> show-settings;
     in property <bool> on-top;
+    in property <length> test-scroll;
     always-on-top: on-top;
     property <bool> show-tech;
     property <bool> show-create-log;
@@ -1025,6 +1095,8 @@ export component AppWindow inherits Window {
                     // ----- VM -----
                     if page == 0 && selected >= 0: vsv := ScrollView {
                         vertical-stretch: 1;
+                        // For screenshots (REIMS_MANAGER_SCROLL): start scrolled down.
+                        init => { if root.test-scroll > 0 { self.content-y = -root.test-scroll; } }
                         content-width: self.visible-width;
                         content-height: vlay.preferred-height;
                         vlay := VerticalLayout {
@@ -1157,6 +1229,20 @@ export component AppWindow inherits Window {
                                             clicked => { root.ssh-terminal(); }
                                         }
                                     }
+                                    if displays-live: Separator { }
+                                    if displays-live: HorizontalLayout {
+                                        min-height: 58px;
+                                        spacing: 8px;
+                                        Label { text: @tr("Displays"); font-weight: 650; width: 120px; }
+                                        for on[i] in displays-on: DisplayChip {
+                                            y: (parent.height - self.height) / 2;
+                                            number: i;
+                                            on: on;
+                                            enabled: i > 0 && !busy;
+                                            toggled => { root.plug-display(i, !on); }
+                                        }
+                                        Muted { text: @tr("Plug a display in or out while macOS runs"); font-size: 12px; horizontal-stretch: 1; }
+                                    }
                                     Separator { }
                                     HorizontalLayout {
                                         min-height: 58px;
@@ -1190,6 +1276,151 @@ export component AppWindow inherits Window {
                                             clicked => { root.eject(); }
                                         }
                                     }
+                                }
+                            }
+
+                            // snapshots
+                            Heading { text: @tr("Snapshots"); }
+                            Card {
+                                VerticalLayout {
+                                    padding-left: 18px;
+                                    padding-right: 14px;
+                                    padding-top: 6px;
+                                    padding-bottom: 12px;
+                                    if snapshots.length == 0: Muted {
+                                        min-height: 44px;
+                                        text: @tr("None yet. A snapshot keeps the VM's disks and settings, so you can go back to them.");
+                                        font-size: 13px;
+                                        wrap: word-wrap;
+                                    }
+                                    for sn in snapshots: VerticalLayout {
+                                        HorizontalLayout {
+                                            min-height: 52px;
+                                            spacing: 10px;
+                                            Label { text: sn.name; font-weight: 650; horizontal-stretch: 1; overflow: elide; }
+                                            Muted { text: sn.taken + " · " + sn.space; font-size: 12px; }
+                                            ConfirmBtn {
+                                                y: (parent.height - self.height) / 2;
+                                                label: @tr("Restore");
+                                                confirm: @tr("Lose changes since?");
+                                                enabled: !running && !busy;
+                                                confirmed => { root.restore-snapshot(sn.name); }
+                                            }
+                                            ConfirmBtn {
+                                                y: (parent.height - self.height) / 2;
+                                                label: @tr("Delete");
+                                                confirm: @tr("Sure?");
+                                                enabled: !busy;
+                                                confirmed => { root.delete-snapshot(sn.name); }
+                                            }
+                                        }
+                                        Separator { }
+                                    }
+                                    HorizontalLayout {
+                                        padding-top: 10px;
+                                        spacing: 10px;
+                                        Field { text <=> new-snapshot; placeholder-text: @tr("Name, e.g. before the update"); horizontal-stretch: 1; enabled: !running && !busy; }
+                                        Btn {
+                                            text: @tr("Take snapshot");
+                                            kind: "primary";
+                                            has-icon: true;
+                                            icon: @image-url("icons/plus.svg");
+                                            enabled: !running && !busy && new-snapshot != "";
+                                            clicked => { root.take-snapshot(new-snapshot); }
+                                        }
+                                    }
+                                    if running: Muted { text: @tr("Shut macOS down to take or restore a snapshot."); font-size: 12px; }
+                                }
+                            }
+
+                            // usb
+                            Heading { text: @tr("USB devices"); }
+                            Card {
+                                VerticalLayout {
+                                    padding-left: 18px;
+                                    padding-right: 14px;
+                                    padding-top: 6px;
+                                    padding-bottom: 8px;
+                                    if usb-locked: HorizontalLayout {
+                                        min-height: 52px;
+                                        spacing: 10px;
+                                        Icon { source: @image-url("icons/alert.svg"); color: Theme.warn; y: (parent.height - self.height) / 2; }
+                                        Muted { text: @tr("This user cannot open USB devices yet: reims-ctl's udev rule is missing."); font-size: 13px; wrap: word-wrap; horizontal-stretch: 1; }
+                                        Btn { y: (parent.height - self.height) / 2; text: @tr("Fix"); clicked => { root.install-usb-rule(); } }
+                                    }
+                                    if usb-devices.length == 0: Muted { min-height: 44px; text: @tr("No USB devices."); font-size: 13px; }
+                                    for u[i] in usb-devices: VerticalLayout {
+                                        if i > 0 || usb-locked: Separator { }
+                                        HorizontalLayout {
+                                            min-height: 52px;
+                                            spacing: 12px;
+                                            VerticalLayout {
+                                                alignment: LayoutAlignment.center;
+                                                horizontal-stretch: 1;
+                                                spacing: 2px;
+                                                Label { text: u.name; overflow: elide; }
+                                                Muted { text: u.kind + "  ·  " + u.id; font-size: 12px; }
+                                            }
+                                            Muted { text: u.given ? @tr("macOS") : ""; font-size: 12px; }
+                                            Toggle {
+                                                y: (parent.height - self.height) / 2;
+                                                checked: u.given;
+                                                enabled: !busy;
+                                                toggled => { root.usb-set(u.id, self.checked); }
+                                            }
+                                        }
+                                    }
+                                    Rectangle { height: 6px; }
+                                    Muted { text: @tr("A device given to the VM is macOS's while it runs and comes back when it stops."); font-size: 12px; wrap: word-wrap; }
+                                }
+                            }
+
+                            // forwarded ports
+                            Heading { text: @tr("Port forwarding"); }
+                            Card {
+                                VerticalLayout {
+                                    padding-left: 18px;
+                                    padding-right: 14px;
+                                    padding-top: 6px;
+                                    padding-bottom: 12px;
+                                    if forwards.length == 0: Muted { min-height: 44px; text: @tr("No ports forwarded besides SSH."); font-size: 13px; }
+                                    for f[i] in forwards: VerticalLayout {
+                                        HorizontalLayout {
+                                            min-height: 48px;
+                                            spacing: 10px;
+                                            Text { text: f.label; color: Theme.text; font-family: "monospace"; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; }
+                                            if f.lan: Pill { y: (parent.height - self.height) / 2; text: @tr("LAN"); tint: Theme.warn; }
+                                            Btn {
+                                                y: (parent.height - self.height) / 2;
+                                                kind: "ghost";
+                                                has-icon: true;
+                                                icon: @image-url("icons/trash.svg");
+                                                text: "";
+                                                enabled: !busy;
+                                                clicked => { root.remove-forward(i); }
+                                            }
+                                        }
+                                        Separator { }
+                                    }
+                                    HorizontalLayout {
+                                        padding-top: 10px;
+                                        spacing: 8px;
+                                        Select { width: 84px; model: ["TCP", "UDP"]; current-index <=> fwd-proto; }
+                                        Field { width: 140px; text <=> fwd-host; placeholder-text: @tr("host port"); input-type: number; }
+                                        Text { text: "→"; color: Theme.muted; vertical-alignment: center; }
+                                        Field { width: 140px; text <=> fwd-guest; placeholder-text: @tr("macOS port"); input-type: number; }
+                                        Toggle { y: (parent.height - self.height) / 2; checked <=> fwd-lan; }
+                                        Muted { text: @tr("from the LAN too"); font-size: 12px; horizontal-stretch: 1; }
+                                        Btn {
+                                            text: @tr("Add");
+                                            has-icon: true;
+                                            icon: @image-url("icons/plus.svg");
+                                            enabled: !busy && fwd-host != "" && fwd-guest != "";
+                                            clicked => { root.add-forward(); }
+                                        }
+                                    }
+                                    Rectangle { height: 6px; }
+                                    Muted { text: @tr("Changes apply at the VM's next start."); font-size: 12px; }
                                 }
                             }
 

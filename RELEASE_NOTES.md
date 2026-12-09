@@ -7,6 +7,7 @@ A desktop app for [reims-vgpu](https://github.com/steelbrain/reims-vgpu) macOS V
   cards, host checks, installers, a new-VM wizard with a progress bar; light and dark theme with
   the app's own text fields, steppers, drop-downs, sliders and toggles (no more white text on the
   light theme).
+- Snapshots, USB devices, port forwarding and live display plugging on the VM page.
 - Live VM screen on the monitor and in the sidebar thumbnail (QMP `screendump` every 3 s).
 - **Boot straight into macOS**: `sudo ./boot/install.sh` adds *macOS (Reims)* to Limine's menu and
   a *macOS* UEFI entry. They start a full-screen screen that asks for the graphics (XG Mobile,

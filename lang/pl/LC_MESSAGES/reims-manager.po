@@ -13,8 +13,16 @@ msgid "13–20 GB up front; installs without the network."
 msgstr "13–20 GB od razu; instaluje się bez sieci."
 
 msgctxt "AppWindow"
+msgid "A device given to the VM is macOS's while it runs and comes back when it stops."
+msgstr "Urządzenie dane maszynie należy do macOS, póki działa, i wraca po jej zatrzymaniu."
+
+msgctxt "AppWindow"
 msgid "About 1 GB now; macOS downloads the rest as it installs."
 msgstr "Teraz ok. 1 GB; resztę macOS pobierze podczas instalacji."
+
+msgctxt "AppWindow"
+msgid "Add"
+msgstr "Dodaj"
 
 msgctxt "AppWindow"
 msgid "Ask at first boot"
@@ -109,6 +117,10 @@ msgid "Enable"
 msgstr "Włącz"
 
 msgctxt "AppWindow"
+msgid "Fix"
+msgstr "Napraw"
+
+msgctxt "AppWindow"
 msgid "Folder"
 msgstr "Folder"
 
@@ -157,6 +169,14 @@ msgid "Keep its files on disk"
 msgstr "Zachowaj pliki na dysku"
 
 msgctxt "AppWindow"
+msgid "LAN"
+msgstr "LAN"
+
+msgctxt "AppWindow"
+msgid "Lose changes since?"
+msgstr "Stracić późniejsze zmiany?"
+
+msgctxt "AppWindow"
 msgid "Memory"
 msgstr "Pamięć"
 
@@ -173,6 +193,10 @@ msgid "Name"
 msgstr "Nazwa"
 
 msgctxt "AppWindow"
+msgid "Name, e.g. before the update"
+msgstr "Nazwa, np. przed aktualizacją"
+
+msgctxt "AppWindow"
 msgid "Network"
 msgstr "Sieć"
 
@@ -185,8 +209,20 @@ msgid "New macOS VM"
 msgstr "Nowa maszyna macOS"
 
 msgctxt "AppWindow"
+msgid "No USB devices."
+msgstr "Brak urządzeń USB."
+
+msgctxt "AppWindow"
 msgid "No VMs yet."
 msgstr "Brak maszyn."
+
+msgctxt "AppWindow"
+msgid "No ports forwarded besides SSH."
+msgstr "Poza SSH żadne porty nie są przekierowane."
+
+msgctxt "AppWindow"
+msgid "None yet. A snapshot keeps the VM's disks and settings, so you can go back to them."
+msgstr "Jeszcze żadnej. Migawka zachowuje dyski i ustawienia maszyny, żeby można było do nich wrócić."
 
 msgctxt "AppWindow"
 msgid "None: the VM boots macOS from its disk"
@@ -229,6 +265,14 @@ msgid "Pick a VM on the left, or make a new one."
 msgstr "Wybierz maszynę po lewej albo utwórz nową."
 
 msgctxt "AppWindow"
+msgid "Plug a display in or out while macOS runs"
+msgstr "Podłącz lub odłącz monitor, gdy macOS działa"
+
+msgctxt "AppWindow"
+msgid "Port forwarding"
+msgstr "Przekierowanie portów"
+
+msgctxt "AppWindow"
 msgid "Power off"
 msgstr "Wyłącz zasilanie"
 
@@ -263,6 +307,10 @@ msgstr "Wydanie"
 msgctxt "AppWindow"
 msgid "Resolution"
 msgstr "Rozdzielczość"
+
+msgctxt "AppWindow"
+msgid "Restore"
+msgstr "Przywróć"
 
 msgctxt "AppWindow"
 msgid "Resume"
@@ -301,6 +349,14 @@ msgid "Shut down"
 msgstr "Wyłącz"
 
 msgctxt "AppWindow"
+msgid "Shut macOS down to take or restore a snapshot."
+msgstr "Wyłącz macOS, żeby zrobić albo przywrócić migawkę."
+
+msgctxt "AppWindow"
+msgid "Snapshots"
+msgstr "Migawki"
+
+msgctxt "AppWindow"
 msgid "Start"
 msgstr "Uruchom"
 
@@ -321,8 +377,16 @@ msgid "Storage"
 msgstr "Dysk"
 
 msgctxt "AppWindow"
+msgid "Sure?"
+msgstr "Na pewno?"
+
+msgctxt "AppWindow"
 msgid "System"
 msgstr "System"
+
+msgctxt "AppWindow"
+msgid "Take snapshot"
+msgstr "Zrób migawkę"
 
 msgctxt "AppWindow"
 msgid "Technical info"
@@ -339,6 +403,14 @@ msgstr "Instalator macOS jest podłączony. Pierwszy start: w Recovery otwórz N
 msgctxt "AppWindow"
 msgid "Then, in the VM window"
 msgstr "Potem, w oknie maszyny"
+
+msgctxt "AppWindow"
+msgid "This user cannot open USB devices yet: reims-ctl's udev rule is missing."
+msgstr "Ten użytkownik nie może jeszcze otwierać urządzeń USB: brakuje reguły udev reims-ctl."
+
+msgctxt "AppWindow"
+msgid "USB devices"
+msgstr "Urządzenia USB"
 
 msgctxt "AppWindow"
 msgid "Update reims-vgpu"
@@ -365,12 +437,28 @@ msgid "free"
 msgstr "wolne"
 
 msgctxt "AppWindow"
+msgid "from the LAN too"
+msgstr "także z sieci LAN"
+
+msgctxt "AppWindow"
+msgid "host port"
+msgstr "port komputera"
+
+msgctxt "AppWindow"
+msgid "macOS"
+msgstr "macOS"
+
+msgctxt "AppWindow"
 msgid "macOS downloads kept for your next VM. Delete one to get its space back; a later VM downloads it again."
 msgstr "Pobrane instalatory macOS, trzymane dla kolejnych maszyn. Usuń, żeby odzyskać miejsce; nowa maszyna pobierze je ponownie."
 
 msgctxt "AppWindow"
 msgid "macOS is downloaded straight from Apple. reims-vgpu's drivers need macOS 26.4 (Tahoe) or later."
 msgstr "macOS jest pobierany prosto od Apple. Sterowniki reims-vgpu wymagają macOS 26.4 (Tahoe) lub nowszego."
+
+msgctxt "AppWindow"
+msgid "macOS port"
+msgstr "port macOS"
 
 msgctxt "AppWindow"
 msgid "of"
