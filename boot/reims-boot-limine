@@ -1,0 +1,59 @@
+#!/bin/bash
+# Puts a "macOS (Reims)" entry in Limine's menu (/boot/limine.conf), beside the system's own:
+# the same kernel, initramfs and command line as the KERNEL entry limine-entry-tool writes, plus
+# systemd.unit=reims-boot.target. Run as root; idempotent. A pacman hook runs it after each
+# kernel or Limine update, so the entry follows the tool's own. `--remove` takes it out.
+# The paths carry no hash: kernel updates keep the file names (Secure Boot off; with it on,
+# Limine refuses paths without hashes).
+set -euo pipefail
+conf="${LIMINE_CONF:-/boot/limine.conf}"
+KERNEL="${KERNEL:-linux-cachyos}"
+TITLE="macOS (Reims)"
+[ -f "$conf" ] || exit 0
+
+# The config without our entry: from its "/TITLE" line up to the next top-level "/" line.
+strip() {
+    awk -v t="/$TITLE" '
+        $0 == t { skip = 1; next }
+        skip && /^\/[^\/]/ { skip = 0 }
+        !skip' "$conf"
+}
+
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+if [ "${1:-}" = "--remove" ]; then
+    strip > "$tmp"
+else
+    entry="$(awk -v k="//$KERNEL" '
+        $1 == k { on = 1; next }
+        on && /^ *\/\// { exit }
+        on && $1 == "path:" { p = $2 }
+        on && $1 == "module_path:" { m = $2 }
+        on && $1 == "cmdline:" { sub(/^ *cmdline: */, ""); c = $0 }
+        END { if (p && m && c) printf "%s\n%s\n%s\n", p, m, c }' "$conf")"
+    [ -n "$entry" ] || { echo "reims-boot-limine: no //$KERNEL entry in $conf" >&2; exit 0; }
+    mapfile -t e <<< "$entry"
+    path="${e[0]%%#*}"; module="${e[1]%%#*}"; cmdline="${e[2]}"
+    block="/$TITLE
+    comment: This Linux, straight into the macOS VM (Reims Manager)
+    protocol: linux
+    path: $path
+    module_path: $module
+    cmdline: $cmdline systemd.unit=reims-boot.target
+"
+    # Right after the system's own entries: before "Other systems", or at the end.
+    strip | awk -v b="$block" '
+        !done && /^\/\+?Other systems/ { printf "%s\n", b; done = 1 }
+        { print }
+        END { if (!done) printf "\n%s", b }' > "$tmp"
+fi
+if ! cmp -s "$tmp" "$conf"; then
+    cp -p "$conf" "$conf.bak-reims"
+    cat "$tmp" > "$conf"
+    # limine-entry-tool enrolls the config's checksum in Limine's EFI binary after each change;
+    # do the same, so the edited config matches it.
+    if command -v limine-enroll-config >/dev/null; then
+        limine-enroll-config >/dev/null 2>&1 || limine-enroll-config
+    fi
+    echo "reims-boot-limine: $conf updated"
+fi

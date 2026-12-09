@@ -1,6 +1,6 @@
 #!/bin/bash
-# Adds a "macOS" entry to the computer's UEFI boot menu: it boots this same Linux, straight into
-# a full-screen session that asks which graphics macOS gets and starts the VM
+# Adds a "macOS (Reims)" entry to Limine's menu and a "macOS" entry to the UEFI boot menu: they
+# boot this same Linux, straight into a full-screen session that asks which graphics macOS gets and starts the VM
 # (`reims-manager --boot`, in cage). Nothing else changes: the usual entry still boots the desktop.
 #
 #   sudo ./boot/install.sh              install, or update after changes
@@ -31,6 +31,8 @@ remove_entries() {
 
 if [ "${1:-}" = "--uninstall" ]; then
     remove_entries
+    [ -x /usr/local/bin/reims-boot-limine ] && /usr/local/bin/reims-boot-limine --remove
+    rm -f /etc/pacman.d/hooks/95-reims-boot-limine.hook /usr/local/bin/reims-boot-limine
     rm -f /etc/systemd/system/reims-boot.service /etc/systemd/system/reims-boot.target \
         /usr/local/bin/reims-boot-session /etc/polkit-1/rules.d/50-reims-boot.rules
     systemctl daemon-reload
@@ -49,6 +51,13 @@ sed "s/@USER@/$user/" "$here/reims-boot.service" > /etc/systemd/system/reims-boo
 chmod 644 /etc/systemd/system/reims-boot.service
 install -Dm644 "$here/50-reims-boot.rules" /etc/polkit-1/rules.d/50-reims-boot.rules
 systemctl daemon-reload
+
+# --- the entry in Limine's own menu, kept there after kernel updates by a pacman hook
+if [ -f /boot/limine.conf ]; then
+    install -Dm755 "$here/reims-boot-limine" /usr/local/bin/reims-boot-limine
+    install -Dm644 "$here/95-reims-boot-limine.hook" /etc/pacman.d/hooks/95-reims-boot-limine.hook
+    KERNEL="$KERNEL" /usr/local/bin/reims-boot-limine
+fi
 
 # --- the kernel, initramfs and command line of the bootloader's entry
 conf=/boot/limine.conf
@@ -93,4 +102,5 @@ efibootmgr -q -o "${order:+$order,}$new"
 echo "Added UEFI entry Boot$new \"$LABEL\": $KERNEL_PATH"
 echo "  initrd=$INITRD_PATH $CMDLINE systemd.unit=reims-boot.target"
 efibootmgr | grep -E '^BootOrder'
-echo "Pick \"$LABEL\" in the firmware's boot menu (on ASUS laptops: hold Esc or F8 at power on)."
+echo "Pick \"macOS (Reims)\" in Limine's menu, or \"$LABEL\" in the firmware's boot menu"
+echo "(on ASUS laptops: hold Esc or F8 at power on)."

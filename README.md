@@ -58,7 +58,8 @@ To build only: `cargo build --release` (Rust 1.85 or later).
 
 ## Boot straight into macOS (optional)
 
-`sudo ./boot/install.sh` adds a **macOS** entry to the computer's UEFI boot menu (on ASUS
+`sudo ./boot/install.sh` adds **macOS (Reims)** to Limine's boot menu (kept there after kernel
+updates by a pacman hook) and a **macOS** entry to the computer's UEFI boot menu (on ASUS
 laptops: hold Esc or F8 at power on). It boots this same Linux, but instead of the desktop a
 full-screen screen (`reims-manager --boot` in [cage](https://github.com/cage-kiosk/cage)) asks
 which graphics macOS gets, then starts the VM full screen:
@@ -106,8 +107,8 @@ Instalacja: `./install.sh` (buduje przez cargo, instaluje do `~/.local`).
 
 ### Start prosto do macOS
 
-`sudo ./boot/install.sh` dodaje do menu startowego UEFI pozycję **macOS** (w laptopach ASUS:
-Esc albo F8 przy włączaniu). Startuje ten sam Linux, ale zamiast pulpitu pokazuje ekran wyboru
+`sudo ./boot/install.sh` dodaje pozycję **macOS (Reims)** do menu Limine oraz **macOS** do menu
+startowego UEFI (w laptopach ASUS: Esc albo F8 przy włączaniu). Startuje ten sam Linux, ale zamiast pulpitu pokazuje ekran wyboru
 grafiki (XG Mobile / wbudowany RTX / Radeon; przełączanie przez Asus GPU Tray na żywo), ustawia
 kartę maszynie i uruchamia macOS na pełnym ekranie. Po wyłączeniu macOS: wybór ponownie, pulpit
 Linuxa albo wyłączenie komputera (samo po 60 s). `--uninstall` usuwa wszystko.
