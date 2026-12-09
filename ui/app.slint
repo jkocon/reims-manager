@@ -59,6 +59,14 @@ export struct UsbItem {
     note: string,
 }
 
+export struct DiskItem {
+    name: string,
+    path: string,
+    given: bool,
+    held: bool,     // this host uses it: it cannot be given
+    note: string,
+}
+
 export struct ForwardItem {
     label: string,
     lan: bool,
@@ -859,6 +867,13 @@ export component AppWindow inherits Window {
     in property <bool> vm-arm64;
     in property <string> vm-log;
     in property <[string]> gpu-names;
+    in-out property <string> set-refresh;
+    in-out property <int> set-controller;      // 0 ahci, 1 nvme, 2 virtio
+    in-out property <int> set-audio-backend;   // auto, pipewire, pa, alsa, none
+    in-out property <string> set-stop-timeout;
+    in-out property <string> set-mac;
+    in-out property <string> set-extra-args;
+    in property <[DiskItem]> host-disks;
     in property <[SnapshotItem]> snapshots;
     in property <[UsbItem]> usb-devices;
     in property <bool> usb-locked;   // reims-ctl cannot open the devices (its udev rule is missing)
@@ -934,6 +949,9 @@ export component AppWindow inherits Window {
     callback add-forward();
     callback remove-forward(int);
     callback plug-display(int, bool);
+    callback disk-set(string, bool);
+    callback choose-installer();
+    callback update-opencore();
 
     property <VmItem> vm: selected >= 0 && selected < vms.length ? vms[selected] : { name: "", state: "", why: "" };
     property <bool> running: vm.state == "running" || vm.state == "paused";
@@ -1267,6 +1285,14 @@ export component AppWindow inherits Window {
                                             font-size: 13px;
                                             horizontal-stretch: 1;
                                         }
+                                        if !vm-arm64: Btn {
+                                            y: (parent.height - self.height) / 2;
+                                            text: info.installer ? @tr("Replace…") : @tr("Choose…");
+                                            has-icon: true;
+                                            icon: @image-url("icons/upload-cloud.svg");
+                                            enabled: !busy;
+                                            clicked => { root.choose-installer(); }
+                                        }
                                         if info.installer: Btn {
                                             y: (parent.height - self.height) / 2;
                                             text: @tr("Eject");
@@ -1372,6 +1398,43 @@ export component AppWindow inherits Window {
                                     }
                                     Rectangle { height: 6px; }
                                     Muted { text: @tr("A device given to the VM is macOS's while it runs and comes back when it stops."); font-size: 12px; wrap: word-wrap; }
+                                }
+                            }
+
+                            // whole disks
+                            if !vm-arm64: Heading { text: @tr("Whole disks"); }
+                            if !vm-arm64: Card {
+                                VerticalLayout {
+                                    padding-left: 18px;
+                                    padding-right: 14px;
+                                    padding-top: 6px;
+                                    padding-bottom: 8px;
+                                    if host-disks.length == 0: Muted { min-height: 44px; text: @tr("No other disks."); font-size: 13px; }
+                                    for d[i] in host-disks: VerticalLayout {
+                                        if i > 0: Separator { }
+                                        HorizontalLayout {
+                                            min-height: 56px;
+                                            spacing: 12px;
+                                            Icon { source: @image-url("icons/disk.svg"); color: Theme.muted; y: (parent.height - self.height) / 2; }
+                                            VerticalLayout {
+                                                alignment: LayoutAlignment.center;
+                                                horizontal-stretch: 1;
+                                                spacing: 2px;
+                                                Label { text: d.name; overflow: elide; }
+                                                Muted { text: d.held ? @tr("Used by this computer") : d.note != "" ? d.note : d.path; font-size: 12px; overflow: elide; }
+                                            }
+                                            if d.given: Pill { y: (parent.height - self.height) / 2; text: "macOS"; tint: Theme.accent; }
+                                            if !d.held: ConfirmBtn {
+                                                y: (parent.height - self.height) / 2;
+                                                label: d.given ? @tr("Take back") : @tr("Give to macOS");
+                                                confirm: d.given ? @tr("Sure?") : @tr("macOS may erase it. Sure?");
+                                                enabled: !busy;
+                                                confirmed => { root.disk-set(d.path, !d.given); }
+                                            }
+                                        }
+                                    }
+                                    Rectangle { height: 6px; }
+                                    Muted { text: @tr("A whole disk is macOS's while the VM runs, as a SATA disk; a disk this computer uses cannot be given."); font-size: 12px; wrap: word-wrap; }
                                 }
                             }
 
@@ -1748,6 +1811,7 @@ export component AppWindow inherits Window {
                 if !running: Btn { kind: "ghost"; text: @tr("Start headless"); has-icon: true; icon: @image-url("icons/terminal.svg"); enabled: !busy && vm.state != "broken"; clicked => { root.start(true); } }
                 if running: Btn { kind: "ghost"; text: @tr("Power off"); has-icon: true; icon: @image-url("icons/power.svg"); enabled: !busy; clicked => { root.stop(true); } }
                 Btn { kind: "ghost"; text: @tr("Open folder"); has-icon: true; icon: @image-url("icons/folder.svg"); clicked => { root.open-folder(); } }
+                if !vm-arm64: Btn { kind: "ghost"; text: @tr("Rebuild OpenCore"); has-icon: true; icon: @image-url("icons/refresh.svg"); enabled: !busy && !running; clicked => { root.update-opencore(); } }
                 Btn { kind: "ghost"; text: @tr("Bug report"); has-icon: true; icon: @image-url("icons/bug.svg"); enabled: !busy; clicked => { root.report(); } }
                 Separator { }
                 Btn { kind: "danger"; text: @tr("Delete…"); has-icon: true; icon: @image-url("icons/trash.svg"); enabled: !busy && !running; clicked => { confirm-delete = true; } }
@@ -1760,7 +1824,7 @@ export component AppWindow inherits Window {
         background: #00000099;
         TouchArea { }
         Rectangle {
-            width: 520px;
+            width: 880px;
             height: sl.preferred-height;
             border-radius: 16px;
             background: Theme.surface;
@@ -1773,15 +1837,37 @@ export component AppWindow inherits Window {
                 spacing: 12px;
                 Text { text: @tr("Settings of {}", vm.name); color: Theme.text; font-size: 19px; font-weight: 700; }
                 Muted { text: running ? @tr("Changes apply at the VM's next start.") : @tr("Changes apply when the VM starts."); font-size: 13px; }
-                FieldRow { label: @tr("CPUs"); Stepper { minimum: 1; maximum: host-cpus; value <=> set-cpus; edited => { root.settings-edited(); } } }
-                FieldRow { label: @tr("Memory (GiB)"); Stepper { minimum: 2; maximum: host-memory; value <=> set-memory; edited => { root.settings-edited(); } } }
-                FieldRow { label: @tr("Displays"); Stepper { minimum: 1; maximum: 4; value <=> set-displays; enabled: !vm-arm64; edited => { root.settings-edited(); } } }
-                FieldRow { label: @tr("Resolution"); Field { text <=> set-resolution; placeholder-text: "1920x1080"; edited => { root.settings-edited(); } } }
-                FieldRow { label: @tr("GPU"); Select { model: gpu-names; current-index <=> set-gpu; selected => { root.settings-edited(); } } }
-                FieldRow { label: @tr("SSH port"); Field { text <=> set-ssh-port; placeholder-text: @tr("off"); input-type: number; edited => { root.settings-edited(); } } }
-                FieldRow { label: @tr("Borderless"); Toggle { y: (parent.height - self.height) / 2; checked <=> set-borderless; toggled => { root.settings-edited(); } } Rectangle { horizontal-stretch: 1; } }
-                FieldRow { label: @tr("Audio"); Toggle { y: (parent.height - self.height) / 2; checked <=> set-audio; toggled => { root.settings-edited(); } } Rectangle { horizontal-stretch: 1; } }
-                FieldRow { label: @tr("Network"); Toggle { y: (parent.height - self.height) / 2; checked <=> set-network; toggled => { root.settings-edited(); } } Rectangle { horizontal-stretch: 1; } }
+                HorizontalLayout {
+                    spacing: 24px;
+                    VerticalLayout {
+                        spacing: 12px;
+                        width: 400px;
+                        FieldRow { label: @tr("CPUs"); Stepper { minimum: 1; maximum: host-cpus; value <=> set-cpus; edited => { root.settings-edited(); } } }
+                        FieldRow { label: @tr("Memory (GiB)"); Stepper { minimum: 2; maximum: host-memory; value <=> set-memory; edited => { root.settings-edited(); } } }
+                        FieldRow { label: @tr("Displays"); Stepper { minimum: 1; maximum: 4; value <=> set-displays; enabled: !vm-arm64; edited => { root.settings-edited(); } } }
+                        FieldRow { label: @tr("Resolution"); Field { text <=> set-resolution; placeholder-text: "1920x1080"; edited => { root.settings-edited(); } } }
+                        FieldRow { label: @tr("GPU"); Select { model: gpu-names; current-index <=> set-gpu; selected => { root.settings-edited(); } } }
+                        FieldRow { label: @tr("SSH port"); Field { text <=> set-ssh-port; placeholder-text: @tr("off"); input-type: number; edited => { root.settings-edited(); } } }
+                        FieldRow { label: @tr("Borderless"); Toggle { y: (parent.height - self.height) / 2; checked <=> set-borderless; toggled => { root.settings-edited(); } } Rectangle { horizontal-stretch: 1; } }
+                        FieldRow { label: @tr("Audio"); Toggle { y: (parent.height - self.height) / 2; checked <=> set-audio; toggled => { root.settings-edited(); } } Rectangle { horizontal-stretch: 1; } }
+                        FieldRow { label: @tr("Network"); Toggle { y: (parent.height - self.height) / 2; checked <=> set-network; toggled => { root.settings-edited(); } } Rectangle { horizontal-stretch: 1; } }
+                        Rectangle { vertical-stretch: 1; }
+                    }
+                    Rectangle { width: 1px; background: Theme.border; }
+                    VerticalLayout {
+                        spacing: 12px;
+                        width: 400px;
+                        Text { text: @tr("Advanced"); color: Theme.muted; font-size: 13px; font-weight: 650; }
+                        FieldRow { label: @tr("Refresh rate"); Field { text <=> set-refresh; placeholder-text: @tr("auto (the screen's)"); edited => { root.settings-edited(); } } }
+                        if !vm-arm64: FieldRow { label: @tr("Disk controller"); Select { model: ["SATA (AHCI)", "NVMe", "virtio"]; current-index <=> set-controller; selected => { root.settings-edited(); } } }
+                        FieldRow { label: @tr("Audio output"); Select { model: [@tr("auto"), "PipeWire", "PulseAudio", "ALSA", @tr("none")]; current-index <=> set-audio-backend; selected => { root.settings-edited(); } } }
+                        FieldRow { label: @tr("Stop timeout (s)"); Field { text <=> set-stop-timeout; input-type: number; placeholder-text: "90"; edited => { root.settings-edited(); } } }
+                        FieldRow { label: @tr("MAC address"); Field { text <=> set-mac; edited => { root.settings-edited(); } } }
+                        FieldRow { label: @tr("QEMU arguments"); Field { text <=> set-extra-args; placeholder-text: @tr("none"); edited => { root.settings-edited(); } } }
+                        Muted { text: @tr("Change the disk controller only with the installer ejected. 0 s stop timeout: wait for macOS as long as it takes."); font-size: 12px; wrap: word-wrap; }
+                        Rectangle { vertical-stretch: 1; }
+                    }
+                }
                 HorizontalLayout {
                     padding-top: 8px;
                     alignment: LayoutAlignment.end;

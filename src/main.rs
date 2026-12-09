@@ -5,6 +5,7 @@ mod boot;
 mod ctl;
 mod extras;
 mod host;
+mod notify;
 mod screen;
 
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
@@ -164,12 +165,17 @@ fn refresh_list(ui: &AppWindow) {
 }
 
 fn apply_list(ui: &AppWindow, list: Vec<ctl::ListEntry>) {
-    let (changed, selected) = STATE.with_borrow_mut(|s| {
+    let (changed, selected, old) = STATE.with_borrow_mut(|s| {
         let changed = s.entries != list;
-        s.entries = list;
-        (changed, s.selected.clone())
+        let old = std::mem::replace(&mut s.entries, list);
+        (changed, s.selected.clone(), old)
     });
     let first = !LISTED.swap(true, Ordering::SeqCst);
+    if changed && !first {
+        STATE.with_borrow(|s| notify::changes(&old, &s.entries));
+        // The selected VM started or stopped: its displays and snapshots read again.
+        load_extras(ui);
+    }
     if !changed && !first {
         return;
     }
@@ -254,14 +260,15 @@ fn load_extras(ui: &AppWindow) {
                 .unwrap_or_default();
             let usb = ctl::run(&["usb".into(), e.name.clone()]).map(|t| extras::parse_usb(&t)).unwrap_or_default();
             let fwd = extras::forwards(&e.dir);
+            let disks = ctl::run(&["disks".into(), e.name.clone()]).map(|t| extras::parse_disks(&t)).unwrap_or_default();
             let disp = if live {
                 ctl::run(&["displays".into(), e.name.clone()]).ok().map(|t| extras::parse_displays(&t))
             } else {
                 None
             };
-            (e.name, snaps, usb, fwd, disp)
+            (e.name, snaps, usb, fwd, disp, disks)
         },
-        |ui, (name, snaps, usb, fwd, disp)| {
+        |ui, (name, snaps, usb, fwd, disp, disks)| {
             // The user went to another VM meanwhile.
             if selected(ui).map(|e| e.name) != Some(name) {
                 return;
@@ -301,6 +308,22 @@ fn load_extras(ui: &AppWindow) {
                     .collect::<Vec<_>>(),
             )));
             STATE.with_borrow_mut(|s| s.forwards = fwd);
+            ui.set_host_disks(ModelRc::new(VecModel::from(
+                disks
+                    .into_iter()
+                    .map(|d| DiskItem {
+                        name: d.name.into(),
+                        path: d.path.into(),
+                        given: d.given,
+                        held: d.held,
+                        note: if d.note.contains("can't open") && boot::polish() {
+                            "brak uprawnień do otwarcia".into()
+                        } else {
+                            d.note.into()
+                        },
+                    })
+                    .collect::<Vec<_>>(),
+            )));
             match disp {
                 Some(d) => {
                     ui.set_displays_on(ModelRc::new(VecModel::from(d.to_vec())));
@@ -310,6 +333,26 @@ fn load_extras(ui: &AppWindow) {
             }
         },
     );
+}
+
+/// Asks for an installer image with the desktop's own file dialog (kdialog, else zenity).
+fn pick_installer() -> Option<String> {
+    let home = ctl::home().display().to_string();
+    let out = if ctl::which("kdialog") {
+        std::process::Command::new("kdialog")
+            .args(["--title", "Reims Manager", "--getopenfilename", &home, "*.dmg *.img *.iso *.raw|macOS installers"])
+            .output()
+            .ok()?
+    } else if ctl::which("zenity") {
+        std::process::Command::new("zenity")
+            .args(["--file-selection", "--title=Reims Manager", "--file-filter=macOS installers | *.dmg *.img *.iso *.raw"])
+            .output()
+            .ok()?
+    } else {
+        return None;
+    };
+    let p = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    (out.status.success() && !p.is_empty()).then_some(p)
 }
 
 /// A reims-ctl command for the extras: busy while it runs, its last line as the status, then the
@@ -340,6 +383,16 @@ fn show_settings(ui: &AppWindow, s: &ctl::Settings, gpu: i32) {
     ui.set_set_network(s.network);
     ui.set_set_ssh_port(s.ssh_port.clone().into());
     ui.set_set_gpu(gpu);
+    ui.set_set_refresh(s.refresh_rate.clone().into());
+    ui.set_set_controller(match s.disk_controller.as_str() {
+        "ahci" => 0,
+        "virtio" => 2,
+        _ => 1,
+    });
+    ui.set_set_audio_backend(AUDIO_BACKENDS.iter().position(|b| *b == s.audio_backend).unwrap_or(0) as i32);
+    ui.set_set_stop_timeout(s.stop_timeout.clone().into());
+    ui.set_set_mac(s.mac.clone().into());
+    ui.set_set_extra_args(s.extra_args.clone().into());
     ui.set_vm_arm64(s.arm64);
     ui.set_settings_dirty(false);
     let dir = selected(ui).map(|e| e.dir).unwrap_or_default();
@@ -391,8 +444,19 @@ fn edited_settings(ui: &AppWindow) -> ctl::Settings {
     s.audio = ui.get_set_audio();
     s.network = ui.get_set_network();
     s.ssh_port = ui.get_set_ssh_port().to_string();
+    s.refresh_rate = ui.get_set_refresh().trim().to_string();
+    if !s.arm64 {
+        s.disk_controller = ["ahci", "nvme", "virtio"][ui.get_set_controller().clamp(0, 2) as usize].into();
+    }
+    s.audio_backend = AUDIO_BACKENDS[ui.get_set_audio_backend().clamp(0, 4) as usize].into();
+    s.stop_timeout = ui.get_set_stop_timeout().trim().to_string();
+    s.mac = ui.get_set_mac().trim().to_string();
+    s.extra_args = ui.get_set_extra_args().trim().to_string();
     s
 }
+
+/// The audio outputs in the settings' list, as `--audio-backend` takes them.
+const AUDIO_BACKENDS: [&str; 5] = ["auto", "pipewire", "pa", "alsa", "none"];
 
 fn selected(ui: &AppWindow) -> Option<ctl::ListEntry> {
     let _ = ui;
@@ -641,6 +705,7 @@ fn create(ui: &AppWindow) {
                     Ok(()) => {
                         ui.set_created(true);
                         status(&ui, format!("✔ {name}"));
+                        notify::created(&name);
                         STATE.with_borrow_mut(|s| s.selected = Some(name));
                         // Open the new VM's page once the list has it.
                         ui.set_info(VmInfo::default());
@@ -1005,6 +1070,49 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=usb"#;
             let Some(e) = selected(&ui) else { return };
             let flag = if on { "--connect" } else { "--disconnect" };
             extras_command(&ui, vec!["displays".into(), e.name, flag.into(), d.to_string()]);
+        }
+    });
+    ui.on_disk_set({
+        let w = ui.as_weak();
+        move |path, give| {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            let flag = if give { "--add" } else { "--remove" };
+            extras_command(&ui, vec!["disks".into(), e.name, flag.into(), path.to_string()]);
+        }
+    });
+    ui.on_choose_installer({
+        let w = ui.as_weak();
+        move || {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            ui.set_busy(true);
+            status(&ui, "…");
+            background(
+                &ui,
+                move || -> anyhow::Result<Option<String>> {
+                    let Some(path) = pick_installer() else { return Ok(None) };
+                    // A DMG is converted to a raw image in the VM's directory: it takes a while.
+                    ctl::run(&["insert".into(), e.name, path]).map(Some)
+                },
+                |ui, r| {
+                    ui.set_busy(false);
+                    match r {
+                        Ok(Some(t)) => status(ui, t.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("✔").to_string()),
+                        Ok(None) => status(ui, ""),
+                        Err(e) => status(ui, format!("✘ {}", first_line(&e))),
+                    }
+                    select(ui, ui.get_selected());
+                },
+            );
+        }
+    });
+    ui.on_update_opencore({
+        let w = ui.as_weak();
+        move || {
+            let ui = w.unwrap();
+            let Some(e) = selected(&ui) else { return };
+            vm_command(&ui, vec!["update-opencore".into(), e.name], "…".into(), String::new());
         }
     });
     ui.on_update_ctl({

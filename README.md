@@ -35,6 +35,13 @@ Not affiliated with reims-vgpu, Reims-Go or Apple.
   (`reims-ctl usb`); a button installs reims-ctl's udev rule where it is missing.
 - **Port forwarding** besides SSH, TCP or UDP, from this host or the LAN (`set --forward`).
 - **Displays**: plug a running VM's displays 2–4 in or out (`reims-ctl displays`).
+- **Whole disks** of this host given to the VM or taken back (`reims-ctl disks`); disks this
+  host uses are shown but cannot be given.
+- **Installer**: choose a DMG or image for the next start (`reims-ctl insert`), or eject it.
+- **Advanced settings**: refresh rate, disk controller, audio output, stop timeout, MAC address,
+  extra QEMU arguments; **Rebuild OpenCore** in the ⋯ menu (`reims-ctl update-opencore`).
+- **Notifications** (notify-send): a VM shut down, paused because the disk is full (with a
+  Resume button) or broke, and a new VM is ready.
 - **Connection**: SSH forwarding with a copyable command and a terminal button, the VM's folder.
 - The QEMU log of each VM, and a bug-report zip (`reims-ctl report`).
 - Light and dark theme (follows the desktop, toggle in the corner); English and Polish, picked

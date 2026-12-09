@@ -1,6 +1,6 @@
 [package]
 name = "reims-manager"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Desktop manager for macOS VMs on Linux, a GUI for reims-vgpu's reims-ctl"
 license = "Apache-2.0"

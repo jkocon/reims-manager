@@ -17,12 +17,20 @@ msgid "A device given to the VM is macOS's while it runs and comes back when it 
 msgstr "Urządzenie dane maszynie należy do macOS, póki działa, i wraca po jej zatrzymaniu."
 
 msgctxt "AppWindow"
+msgid "A whole disk is macOS's while the VM runs, as a SATA disk; a disk this computer uses cannot be given."
+msgstr "Cały dysk należy do macOS, póki maszyna działa (jako dysk SATA); dysku używanego przez ten komputer nie da się przekazać."
+
+msgctxt "AppWindow"
 msgid "About 1 GB now; macOS downloads the rest as it installs."
 msgstr "Teraz ok. 1 GB; resztę macOS pobierze podczas instalacji."
 
 msgctxt "AppWindow"
 msgid "Add"
 msgstr "Dodaj"
+
+msgctxt "AppWindow"
+msgid "Advanced"
+msgstr "Zaawansowane"
 
 msgctxt "AppWindow"
 msgid "Ask at first boot"
@@ -35,6 +43,10 @@ msgstr "Podłączony: maszyna startuje do macOS Recovery"
 msgctxt "AppWindow"
 msgid "Audio"
 msgstr "Dźwięk"
+
+msgctxt "AppWindow"
+msgid "Audio output"
+msgstr "Wyjście dźwięku"
 
 msgctxt "AppWindow"
 msgid "Borderless"
@@ -57,6 +69,10 @@ msgid "Cancel"
 msgstr "Anuluj"
 
 msgctxt "AppWindow"
+msgid "Change the disk controller only with the installer ejected. 0 s stop timeout: wait for macOS as long as it takes."
+msgstr "Kontroler dysku zmieniaj tylko z wysuniętym instalatorem. Limit 0 s: czekaj na wyłączenie macOS bez końca."
+
+msgctxt "AppWindow"
 msgid "Changes apply at the VM's next start."
 msgstr "Zmiany zadziałają przy następnym starcie maszyny."
 
@@ -67,6 +83,10 @@ msgstr "Zmiany zadziałają przy starcie maszyny."
 msgctxt "AppWindow"
 msgid "Checks"
 msgstr "Testy"
+
+msgctxt "AppWindow"
+msgid "Choose…"
+msgstr "Wybierz…"
 
 msgctxt "AppWindow"
 msgid "Connection"
@@ -99,6 +119,10 @@ msgstr "Szczegóły"
 msgctxt "AppWindow"
 msgid "Disk"
 msgstr "Dysk"
+
+msgctxt "AppWindow"
+msgid "Disk controller"
+msgstr "Kontroler dysku"
 
 msgctxt "AppWindow"
 msgid "Displays"
@@ -135,6 +159,10 @@ msgstr "Wolne miejsce"
 msgctxt "AppWindow"
 msgid "GPU"
 msgstr "GPU"
+
+msgctxt "AppWindow"
+msgid "Give to macOS"
+msgstr "Daj macOS"
 
 msgctxt "AppWindow"
 msgid "Graphics"
@@ -177,6 +205,10 @@ msgid "Lose changes since?"
 msgstr "Stracić późniejsze zmiany?"
 
 msgctxt "AppWindow"
+msgid "MAC address"
+msgstr "Adres MAC"
+
+msgctxt "AppWindow"
 msgid "Memory"
 msgstr "Pamięć"
 
@@ -215,6 +247,10 @@ msgstr "Brak urządzeń USB."
 msgctxt "AppWindow"
 msgid "No VMs yet."
 msgstr "Brak maszyn."
+
+msgctxt "AppWindow"
+msgid "No other disks."
+msgstr "Brak innych dysków."
 
 msgctxt "AppWindow"
 msgid "No ports forwarded besides SSH."
@@ -281,12 +317,20 @@ msgid "Processor"
 msgstr "Procesor"
 
 msgctxt "AppWindow"
+msgid "QEMU arguments"
+msgstr "Argumenty QEMU"
+
+msgctxt "AppWindow"
 msgid "RAM"
 msgstr "RAM"
 
 msgctxt "AppWindow"
 msgid "Ready"
 msgstr "Gotowe"
+
+msgctxt "AppWindow"
+msgid "Rebuild OpenCore"
+msgstr "Przebuduj OpenCore"
 
 msgctxt "AppWindow"
 msgid "Recovery — newest Tahoe"
@@ -297,12 +341,20 @@ msgid "Refresh"
 msgstr "Odśwież"
 
 msgctxt "AppWindow"
+msgid "Refresh rate"
+msgstr "Odświeżanie"
+
+msgctxt "AppWindow"
 msgid "Reims Manager runs macOS virtual machines with GPU acceleration, using reims-vgpu (github.com/steelbrain/reims-vgpu). Its tool, reims-ctl, is not installed yet.\n\nThe installer opens in a terminal: it clones reims-vgpu, installs the build's packages with pacman/apt/dnf (it asks for your password), Rust through rustup, and builds the library and QEMU. The first build takes 10–30 minutes.\n\nThe host needs KVM, a Vulkan GPU driver and Linux 7.2 or later."
 msgstr "Reims Manager uruchamia maszyny wirtualne macOS z akceleracją GPU, korzystając z reims-vgpu (github.com/steelbrain/reims-vgpu). Jego narzędzie, reims-ctl, nie jest jeszcze zainstalowane.\n\nInstalator otworzy się w terminalu: sklonuje reims-vgpu, zainstaluje pakiety do budowania przez pacman/apt/dnf (zapyta o hasło), Rusta przez rustup i zbuduje bibliotekę oraz QEMU. Pierwsza budowa trwa 10–30 minut.\n\nSystem potrzebuje KVM, sterownika Vulkan dla GPU i jądra Linux 7.2 lub nowszego."
 
 msgctxt "AppWindow"
 msgid "Release"
 msgstr "Wydanie"
+
+msgctxt "AppWindow"
+msgid "Replace…"
+msgstr "Zmień…"
 
 msgctxt "AppWindow"
 msgid "Resolution"
@@ -369,6 +421,10 @@ msgid "Start when ready"
 msgstr "Uruchom po utworzeniu"
 
 msgctxt "AppWindow"
+msgid "Stop timeout (s)"
+msgstr "Limit wyłączania (s)"
+
+msgctxt "AppWindow"
 msgid "Stopped"
 msgstr "Zatrzymana"
 
@@ -383,6 +439,10 @@ msgstr "Na pewno?"
 msgctxt "AppWindow"
 msgid "System"
 msgstr "System"
+
+msgctxt "AppWindow"
+msgid "Take back"
+msgstr "Zabierz"
 
 msgctxt "AppWindow"
 msgid "Take snapshot"
@@ -417,6 +477,10 @@ msgid "Update reims-vgpu"
 msgstr "Aktualizuj reims-vgpu"
 
 msgctxt "AppWindow"
+msgid "Used by this computer"
+msgstr "Używany przez ten komputer"
+
+msgctxt "AppWindow"
 msgid "VM"
 msgstr "Maszyna"
 
@@ -427,6 +491,18 @@ msgstr "Maszyny wirtualne"
 msgctxt "AppWindow"
 msgid "Welcome"
 msgstr "Witaj"
+
+msgctxt "AppWindow"
+msgid "Whole disks"
+msgstr "Całe dyski"
+
+msgctxt "AppWindow"
+msgid "auto"
+msgstr "auto"
+
+msgctxt "AppWindow"
+msgid "auto (the screen's)"
+msgstr "auto (jak ekran)"
 
 msgctxt "AppWindow"
 msgid "cores"
@@ -457,8 +533,16 @@ msgid "macOS is downloaded straight from Apple. reims-vgpu's drivers need macOS 
 msgstr "macOS jest pobierany prosto od Apple. Sterowniki reims-vgpu wymagają macOS 26.4 (Tahoe) lub nowszego."
 
 msgctxt "AppWindow"
+msgid "macOS may erase it. Sure?"
+msgstr "macOS może go wymazać. Na pewno?"
+
+msgctxt "AppWindow"
 msgid "macOS port"
 msgstr "port macOS"
+
+msgctxt "AppWindow"
+msgid "none"
+msgstr "brak"
 
 msgctxt "AppWindow"
 msgid "of"

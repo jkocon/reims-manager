@@ -176,6 +176,30 @@ pl.update({
  'macOS port': 'port macOS',
 })
 
+pl.update({
+ "A whole disk is macOS's while the VM runs, as a SATA disk; a disk this computer uses cannot be given.": 'Cały dysk należy do macOS, póki maszyna działa (jako dysk SATA); dysku używanego przez ten komputer nie da się przekazać.',
+ 'Advanced': 'Zaawansowane',
+ 'Audio output': 'Wyjście dźwięku',
+ 'Change the disk controller only with the installer ejected. 0 s stop timeout: wait for macOS as long as it takes.': 'Kontroler dysku zmieniaj tylko z wysuniętym instalatorem. Limit 0 s: czekaj na wyłączenie macOS bez końca.',
+ 'Choose…': 'Wybierz…',
+ 'Disk controller': 'Kontroler dysku',
+ 'Give to macOS': 'Daj macOS',
+ 'MAC address': 'Adres MAC',
+ 'No other disks.': 'Brak innych dysków.',
+ 'QEMU arguments': 'Argumenty QEMU',
+ 'Rebuild OpenCore': 'Przebuduj OpenCore',
+ 'Refresh rate': 'Odświeżanie',
+ 'Replace…': 'Zmień…',
+ 'Stop timeout (s)': 'Limit wyłączania (s)',
+ 'Take back': 'Zabierz',
+ 'Used by this computer': 'Używany przez ten komputer',
+ 'Whole disks': 'Całe dyski',
+ 'auto': 'auto',
+ "auto (the screen's)": 'auto (jak ekran)',
+ 'macOS may erase it. Sure?': 'macOS może go wymazać. Na pewno?',
+ 'none': 'brak',
+})
+
 missing = [i for i in ids if i not in pl]
 if missing:
     print("MISSING:", missing); sys.exit(1)

@@ -68,6 +68,30 @@ pub fn parse_usb(text: &str) -> Vec<Usb> {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct Disk {
+    pub name: String,
+    /// Its link in /dev/disk/by-id, which `reims-ctl disks --add` takes.
+    pub path: String,
+    pub given: bool,
+    /// This host uses it (mounted, swap, LVM, LUKS, RAID, or the VM's own image): not to give.
+    pub held: bool,
+    pub note: String,
+}
+
+/// `reims-ctl disks NAME`: " 2. [ ] Samsung SSD 970 EVO 1TB, 1 TB  /dev/disk/by-id/…  (notes)".
+pub fn parse_disks(text: &str) -> Vec<Disk> {
+    let re = Regex::new(r"^\s*\d+\.\s+\[(.)\]\s+(.+?)\s{2,}(/dev/\S+)\s*(?:\((.*)\))?\s*$").unwrap();
+    text.lines()
+        .filter_map(|l| {
+            let c = re.captures(l)?;
+            let note = c.get(4).map(|m| m.as_str().to_string()).unwrap_or_default();
+            let held = ["mounted", "holds", "swap", "LVM", "LUKS", "RAID", "in use"].iter().any(|w| note.contains(w));
+            Some(Disk { name: c[2].to_string(), path: c[3].to_string(), given: &c[1] != " ", held, note })
+        })
+        .collect()
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct Fwd {
     pub udp: bool,
     /// Every host interface (0.0.0.0), not this host alone.
@@ -186,6 +210,20 @@ mod tests {
         assert_eq!(f[0].spec(), "tcp:127.0.0.1:8080-:80");
         assert_eq!(f[1].spec(), "udp:0.0.0.0:5353-10.0.2.15:53");
         assert_eq!(forward_args("mac", &[]), ["set", "mac", "--forward=none"]);
+    }
+
+    #[test]
+    fn reads_disks() {
+        let d = parse_disks(
+            " 1. [ ] ADATA LEGEND 800, 2 TB  /dev/disk/by-id/nvme-ADATA_X  (holds this VM's own disk, nvme0n1p1 mounted at /boot, you can't open it)\n \
+             2. [x] Samsung SSD 970 EVO 1TB, 1 TB  /dev/disk/by-id/nvme-Samsung_Y  (you can't open it)\n \
+             3. [ ] Stick, 32 GB  /dev/disk/by-id/usb-Stick_Z\n\
+             Give mac one with: reims-ctl disks mac --add NUMBER",
+        );
+        assert_eq!(d.len(), 3);
+        assert!(d[0].held && !d[0].given);
+        assert!(!d[1].held && d[1].given && d[1].note == "you can't open it");
+        assert_eq!((d[2].name.as_str(), d[2].path.as_str(), d[2].note.as_str()), ("Stick, 32 GB", "/dev/disk/by-id/usb-Stick_Z", ""));
     }
 
     #[test]

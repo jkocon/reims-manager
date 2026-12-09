@@ -170,17 +170,20 @@ fn options(h: &Hw) -> Vec<BootOption> {
     v
 }
 
-fn tr(s: &str) -> String {
-    // The window's @tr strings come from the bundled catalogue; these few from Rust follow the
-    // same language by hand.
-    let pl = std::env::var("LANGUAGE")
+/// The messages' language is Polish: the window's @tr strings come from the bundled catalogue;
+/// the few written from Rust follow the same language by hand.
+pub(crate) fn polish() -> bool {
+    std::env::var("LANGUAGE")
         .ok()
         .filter(|l| !l.is_empty())
         .or_else(|| std::env::var("LC_ALL").ok().filter(|l| !l.is_empty()))
         .or_else(|| std::env::var("LC_MESSAGES").ok().filter(|l| !l.is_empty()))
         .or_else(|| std::env::var("LANG").ok())
-        .is_some_and(|l| l.starts_with("pl"));
-    if !pl {
+        .is_some_and(|l| l.starts_with("pl"))
+}
+
+fn tr(s: &str) -> String {
+    if !polish() {
         return s.to_string();
     }
     match s {

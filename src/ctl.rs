@@ -173,6 +173,16 @@ pub struct Settings {
     pub installer: String,
     pub disk: String,
     pub arm64: bool,
+    /// Hz as typed, or empty for auto (the screen's).
+    pub refresh_rate: String,
+    /// ahci, nvme or virtio; empty on arm64.
+    pub disk_controller: String,
+    /// pipewire, pa, alsa, none, or auto.
+    pub audio_backend: String,
+    pub stop_timeout: String,
+    pub mac: String,
+    /// QEMU's extra arguments, shell-quoted into one line.
+    pub extra_args: String,
 }
 
 pub fn settings(dir: &Path) -> Result<Settings> {
@@ -212,6 +222,36 @@ pub fn settings(dir: &Path) -> Result<Settings> {
         installer: path_in("q35.installer"),
         disk: path_in("disk"),
         arm64: get("vmapple").is_some(),
+        refresh_rate: get("display.refresh_rate")
+            .and_then(|v| v.as_float().or_else(|| v.as_integer().map(|i| i as f64)))
+            .map(|r| if r.fract() == 0.0 { format!("{r:.0}") } else { r.to_string() })
+            .unwrap_or_default(),
+        disk_controller: if get("vmapple").is_some() {
+            String::new()
+        } else {
+            let c = string("q35.disk_controller");
+            if c.is_empty() { "nvme".into() } else { c }
+        },
+        audio_backend: {
+            let b = string("audio.backend");
+            if b.is_empty() { "auto".into() } else { b }
+        },
+        stop_timeout: int("stop_timeout_secs", 90).to_string(),
+        mac: string("network.mac"),
+        extra_args: get("extra_args")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str())
+                    .map(|x| if x.chars().all(|c| c.is_ascii_alphanumeric() || "-_=.,:/+@".contains(c)) && !x.is_empty() {
+                        x.to_string()
+                    } else {
+                        shell_quote(x)
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .unwrap_or_default(),
     })
 }
 
@@ -242,6 +282,25 @@ pub fn set_args(name: &str, old: &Settings, new: &Settings, gpu: Option<String>)
     }
     if old.ssh_port != new.ssh_port && !new.ssh_port.trim().is_empty() {
         push("ssh-port", new.ssh_port.trim().to_string());
+    }
+    if old.refresh_rate != new.refresh_rate {
+        let r = new.refresh_rate.trim();
+        push("refresh-rate", if r.is_empty() { "auto".into() } else { r.to_string() });
+    }
+    if old.disk_controller != new.disk_controller && !new.disk_controller.is_empty() {
+        push("disk-controller", new.disk_controller.clone());
+    }
+    if old.audio_backend != new.audio_backend {
+        push("audio-backend", new.audio_backend.clone());
+    }
+    if old.stop_timeout != new.stop_timeout && !new.stop_timeout.trim().is_empty() {
+        push("stop-timeout", new.stop_timeout.trim().to_string());
+    }
+    if old.mac != new.mac && !new.mac.trim().is_empty() {
+        push("mac", new.mac.trim().to_string());
+    }
+    if old.extra_args != new.extra_args {
+        push("extra-args", new.extra_args.trim().to_string());
     }
     if let Some(g) = gpu {
         push("gpu", g);
@@ -371,7 +430,7 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(
             d.join("vm.toml"),
-            "name = \"mac\"\ncpus = 8\nmemory_mib = 16384\ndisk = \"disk.qcow2\"\n\
+            "name = \"mac\"\ncpus = 8\nmemory_mib = 16384\ndisk = \"disk.qcow2\"\nextra_args = [\"-device\", \"usb-kbd,id=k 1\"]\n\
              [display]\ncount = 2\nresolution = \"2560x1440\"\n[network]\nenabled = true\nssh_port = 2222\n\
              [gpu]\nname = \"NVIDIA GeForce RTX 3050 Ti\"\n[q35]\ninstaller = \"/x/BaseSystem.img\"\n",
         )
@@ -386,6 +445,13 @@ mod tests {
         assert_eq!(s.disk, d.join("disk.qcow2").display().to_string());
         assert_eq!(s.installer, "/x/BaseSystem.img");
         assert!(!s.arm64);
+        assert_eq!((s.refresh_rate.as_str(), s.disk_controller.as_str(), s.audio_backend.as_str()), ("", "nvme", "auto"));
+        assert_eq!(s.stop_timeout, "90");
+        assert_eq!(s.extra_args, "-device 'usb-kbd,id=k 1'");
+        let mut n = s.clone();
+        n.refresh_rate = "120".into();
+        n.audio_backend = "pipewire".into();
+        assert_eq!(set_args("mac", &s, &n, None), ["set", "mac", "--refresh-rate=120", "--audio-backend=pipewire"]);
         std::fs::remove_dir_all(&d).unwrap();
     }
 
