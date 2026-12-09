@@ -1,4 +1,4 @@
-import { LineEdit, SpinBox, ComboBox, TextEdit, Palette, ScrollView } from "std-widgets.slint";
+import { Palette, ScrollView } from "std-widgets.slint";
 
 export struct VmItem {
     name: string,
@@ -599,6 +599,187 @@ component FieldRow inherits HorizontalLayout {
 
 // ---------------------------------------------------------------- window
 
+// Text fields, number steppers, drop-downs and logs of the window's own, in its theme's colours:
+// the standard widgets follow the desktop's palette, which can disagree with the window's theme
+// (white text on the light theme).
+
+component Field inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder-text;
+    in property <bool> enabled: true;
+    in property <InputType> input-type: InputType.text;
+    callback edited(string);
+    height: 34px;
+    border-radius: 8px;
+    background: Theme.field;
+    border-width: 1px;
+    border-color: ti.has-focus ? Theme.accent : Theme.border;
+    opacity: root.enabled ? 1 : 0.55;
+    if root.text == "" && !ti.has-focus: Text {
+        x: 11px;
+        height: parent.height;
+        vertical-alignment: center;
+        text: root.placeholder-text;
+        color: Theme.faint;
+    }
+    ti := TextInput {
+        x: 11px;
+        width: parent.width - 22px;
+        height: parent.height;
+        vertical-alignment: center;
+        single-line: true;
+        text <=> root.text;
+        color: Theme.text;
+        selection-background-color: Theme.accent-soft;
+        selection-foreground-color: Theme.text;
+        enabled: root.enabled;
+        input-type: root.input-type;
+        edited => { root.edited(self.text); }
+    }
+}
+
+component StepButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked;
+    width: 32px;
+    border-radius: 6px;
+    background: ta.pressed ? Theme.accent-soft : ta.has-hover && root.enabled ? Theme.hover : transparent;
+    ta := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+    Text {
+        text: root.text;
+        color: root.enabled ? Theme.text : Theme.faint;
+        font-size: 17px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component Stepper inherits Rectangle {
+    in-out property <int> value;
+    in property <int> minimum: 0;
+    in property <int> maximum: 100;
+    in property <bool> enabled: true;
+    callback edited(int);
+    height: 34px;
+    border-radius: 8px;
+    background: Theme.field;
+    border-width: 1px;
+    border-color: Theme.border;
+    opacity: root.enabled ? 1 : 0.55;
+    TouchArea {
+        enabled: root.enabled;
+        scroll-event(e) => {
+            if e.delta-y > 0 && root.value < root.maximum { root.value += 1; root.edited(root.value); }
+            if e.delta-y < 0 && root.value > root.minimum { root.value -= 1; root.edited(root.value); }
+            accept
+        }
+    }
+    HorizontalLayout {
+        padding: 2px;
+        padding-left: 11px;
+        Text { text: root.value; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+        StepButton {
+            text: "−";
+            enabled: root.enabled && root.value > root.minimum;
+            clicked => { root.value -= 1; root.edited(root.value); }
+        }
+        StepButton {
+            text: "+";
+            enabled: root.enabled && root.value < root.maximum;
+            clicked => { root.value += 1; root.edited(root.value); }
+        }
+    }
+}
+
+component Select inherits Rectangle {
+    in property <[string]> model;
+    in-out property <int> current-index;
+    in property <bool> enabled: true;
+    callback selected(string);
+    height: 34px;
+    border-radius: 8px;
+    background: ta.has-hover && root.enabled ? Theme.hover : Theme.field;
+    border-width: 1px;
+    border-color: Theme.border;
+    opacity: root.enabled ? 1 : 0.55;
+    ta := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { pop.show(); } }
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 10px;
+        spacing: 8px;
+        Text {
+            text: root.current-index >= 0 && root.current-index < root.model.length ? root.model[root.current-index] : "";
+            color: Theme.text;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        Icon { source: @image-url("icons/chevron-down.svg"); color: Theme.muted; width: 14px; height: 14px; y: (parent.height - self.height) / 2; }
+    }
+    pop := PopupWindow {
+        x: 0;
+        y: root.height + 4px;
+        width: root.width;
+        height: root.model.length * 32px + 10px;
+        Rectangle {
+            border-radius: 9px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000040;
+            VerticalLayout {
+                padding: 5px;
+                for item[i] in root.model: Rectangle {
+                    height: 32px;
+                    border-radius: 6px;
+                    background: i == root.current-index ? Theme.accent-soft : ita.has-hover ? Theme.hover : transparent;
+                    ita := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.current-index = i; root.selected(item); }
+                    }
+                    Text {
+                        x: 9px;
+                        width: parent.width - 18px;
+                        height: parent.height;
+                        text: item;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component LogView inherits Rectangle {
+    in property <string> text;
+    border-radius: 8px;
+    background: Theme.field;
+    border-width: 1px;
+    border-color: Theme.border;
+    clip: true;
+    lsv := ScrollView {
+        content-width: self.visible-width;
+        content-height: lt.preferred-height + 16px;
+        lt := TextInput {
+            x: 9px;
+            y: 8px;
+            width: lsv.visible-width - 18px;
+            text: root.text;
+            read-only: true;
+            single-line: false;
+            wrap: word-wrap;
+            font-size: 11px;
+            color: Theme.text;
+            selection-background-color: Theme.accent-soft;
+            selection-foreground-color: Theme.text;
+        }
+    }
+}
+
 export component AppWindow inherits Window {
     title: "Reims Manager";
     icon: @image-url("../packaging/reims-manager.svg");
@@ -688,7 +869,9 @@ export component AppWindow inherits Window {
     property <VmItem> vm: selected >= 0 && selected < vms.length ? vms[selected] : { name: "", state: "", why: "" };
     property <bool> running: vm.state == "running" || vm.state == "paused";
     property <bool> confirm-delete;
-    property <bool> show-settings;
+    in-out property <bool> show-settings;
+    in property <bool> on-top;
+    always-on-top: on-top;
     property <bool> show-tech;
     property <bool> show-create-log;
     property <bool> sidebar: true;
@@ -1030,7 +1213,7 @@ export component AppWindow inherits Window {
                                     VerticalLayout {
                                         padding: 10px;
                                         spacing: 8px;
-                                        TextEdit { text: vm-log; read-only: true; font-size: 11px; wrap: word-wrap; vertical-stretch: 1; }
+                                        LogView { text: vm-log; vertical-stretch: 1; }
                                         HorizontalLayout {
                                             alignment: LayoutAlignment.end;
                                             spacing: 8px;
@@ -1089,15 +1272,15 @@ export component AppWindow inherits Window {
                                 VerticalLayout {
                                     padding: 18px;
                                     spacing: 10px;
-                                    FieldRow { label: @tr("Name"); LineEdit { text <=> new-name; enabled: !creating; } }
-                                    if new-source == 1: FieldRow { label: @tr("Release"); LineEdit { text <=> new-release; placeholder-text: "26.6.2"; enabled: !creating; } }
+                                    FieldRow { label: @tr("Name"); Field { text <=> new-name; enabled: !creating; } }
+                                    if new-source == 1: FieldRow { label: @tr("Release"); Field { text <=> new-release; placeholder-text: "26.6.2"; enabled: !creating; } }
                                     SliderRow { label: @tr("CPUs"); unit: @tr("cores"); minimum: 2; maximum: host-cpus; value <=> new-cpus; }
                                     SliderRow { label: @tr("Memory"); unit: "GB"; minimum: 4; maximum: host-memory; value <=> new-memory; }
                                     SliderRow { label: @tr("Disk"); unit: "GB"; minimum: 64; maximum: 512; step: 16; value <=> new-disk; }
-                                    FieldRow { label: @tr("Resolution"); LineEdit { text <=> new-resolution; enabled: !creating; } }
+                                    FieldRow { label: @tr("Resolution"); Field { text <=> new-resolution; enabled: !creating; } }
                                     FieldRow {
                                         label: @tr("Installer language");
-                                        ComboBox { model: [@tr("Ask at first boot"), "English (US)"]; current-index <=> new-lang; enabled: !creating; }
+                                        Select { model: [@tr("Ask at first boot"), "English (US)"]; current-index <=> new-lang; enabled: !creating; }
                                     }
                                     FieldRow { label: @tr("Start when ready"); Toggle { y: (parent.height - self.height) / 2; checked <=> new-start; enabled: !creating; } Rectangle { horizontal-stretch: 1; } }
                                 }
@@ -1139,7 +1322,7 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                     }
-                                    if show-create-log: TextEdit { text: create-log; read-only: true; font-size: 11px; wrap: word-wrap; height: 220px; }
+                                    if show-create-log: LogView { text: create-log; height: 220px; }
                                 }
                             }
 
@@ -1359,12 +1542,12 @@ export component AppWindow inherits Window {
                 spacing: 12px;
                 Text { text: @tr("Settings of {}", vm.name); color: Theme.text; font-size: 19px; font-weight: 700; }
                 Muted { text: running ? @tr("Changes apply at the VM's next start.") : @tr("Changes apply when the VM starts."); font-size: 13px; }
-                FieldRow { label: @tr("CPUs"); SpinBox { minimum: 1; maximum: host-cpus; value <=> set-cpus; edited => { root.settings-edited(); } } }
-                FieldRow { label: @tr("Memory (GiB)"); SpinBox { minimum: 2; maximum: host-memory; value <=> set-memory; edited => { root.settings-edited(); } } }
-                FieldRow { label: @tr("Displays"); SpinBox { minimum: 1; maximum: 4; value <=> set-displays; enabled: !vm-arm64; edited => { root.settings-edited(); } } }
-                FieldRow { label: @tr("Resolution"); LineEdit { text <=> set-resolution; placeholder-text: "1920x1080"; edited => { root.settings-edited(); } } }
-                FieldRow { label: @tr("GPU"); ComboBox { model: gpu-names; current-index <=> set-gpu; selected => { root.settings-edited(); } } }
-                FieldRow { label: @tr("SSH port"); LineEdit { text <=> set-ssh-port; placeholder-text: @tr("off"); input-type: number; edited => { root.settings-edited(); } } }
+                FieldRow { label: @tr("CPUs"); Stepper { minimum: 1; maximum: host-cpus; value <=> set-cpus; edited => { root.settings-edited(); } } }
+                FieldRow { label: @tr("Memory (GiB)"); Stepper { minimum: 2; maximum: host-memory; value <=> set-memory; edited => { root.settings-edited(); } } }
+                FieldRow { label: @tr("Displays"); Stepper { minimum: 1; maximum: 4; value <=> set-displays; enabled: !vm-arm64; edited => { root.settings-edited(); } } }
+                FieldRow { label: @tr("Resolution"); Field { text <=> set-resolution; placeholder-text: "1920x1080"; edited => { root.settings-edited(); } } }
+                FieldRow { label: @tr("GPU"); Select { model: gpu-names; current-index <=> set-gpu; selected => { root.settings-edited(); } } }
+                FieldRow { label: @tr("SSH port"); Field { text <=> set-ssh-port; placeholder-text: @tr("off"); input-type: number; edited => { root.settings-edited(); } } }
                 FieldRow { label: @tr("Borderless"); Toggle { y: (parent.height - self.height) / 2; checked <=> set-borderless; toggled => { root.settings-edited(); } } Rectangle { horizontal-stretch: 1; } }
                 FieldRow { label: @tr("Audio"); Toggle { y: (parent.height - self.height) / 2; checked <=> set-audio; toggled => { root.settings-edited(); } } Rectangle { horizontal-stretch: 1; } }
                 FieldRow { label: @tr("Network"); Toggle { y: (parent.height - self.height) / 2; checked <=> set-network; toggled => { root.settings-edited(); } } Rectangle { horizontal-stretch: 1; } }

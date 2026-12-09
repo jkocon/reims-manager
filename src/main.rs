@@ -592,6 +592,14 @@ fn main() -> anyhow::Result<()> {
     {
         ui.set_page(p);
     }
+    // For screenshots: REIMS_MANAGER_ON_TOP=1 keeps the window above others, REIMS_MANAGER_DIALOG=settings
+    // opens the VM's settings.
+    if std::env::var("REIMS_MANAGER_ON_TOP").as_deref() == Ok("1") {
+        ui.set_on_top(true);
+    }
+    if std::env::var("REIMS_MANAGER_DIALOG").as_deref() == Ok("settings") {
+        ui.set_show_settings(true);
+    }
     // REIMS_MANAGER_THEME=dark|light overrides the desktop's scheme at start.
     match std::env::var("REIMS_MANAGER_THEME").as_deref() {
         Ok("dark") => ui.invoke_set_dark(true),
