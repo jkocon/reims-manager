@@ -3,7 +3,17 @@
 # Polish table below; run from the repository root. Fails listing any string without Polish.
 import re, sys
 src = open('ui/app.slint').read()
-ids = sorted(set(re.findall(r'@tr\("((?:[^"\\]|\\.)*)"', src)))
+# Slint's default @tr context is the name of the component the string is in.
+pairs = set()
+ctx = ""
+for line in src.splitlines():
+    m = re.match(r'\s*(?:export\s+)?component\s+([\w-]+)', line)
+    if m:
+        ctx = m.group(1)
+    for i in re.findall(r'@tr\("((?:[^"\\]|\\.)*)"', line):
+        pairs.add((ctx, i))
+pairs = sorted(pairs)
+ids = sorted({i for _, i in pairs})
 pl = {
  r"1. Choose a language (unless set above).\n2. Disk Utility → View → Show All Devices → pick the VM's disk, the largest \"QEMU NVMe Ctrl Media\" (or \"QEMU HARDDISK Media\"), ≈ the disk size above → Erase as APFS, GUID.\n3. Close Disk Utility → Reinstall macOS → pick that disk. With the offline installer run in Terminal: sh /Volumes/Installer/install-macos.sh\n4. The VM restarts several times. When the macOS desktop is up, press \"Eject installer\" on the VM's page.":
  r'1. Wybierz język (jeśli nie ustawiono powyżej).\n2. Narzędzie dyskowe → Widok → Pokaż wszystkie urządzenia → wybierz dysk maszyny, największy \"QEMU NVMe Ctrl Media\" (albo \"QEMU HARDDISK Media\"), ≈ rozmiar dysku powyżej → Wymaż jako APFS, GUID.\n3. Zamknij Narzędzie dyskowe → Zainstaluj ponownie macOS → wybierz ten dysk. Przy instalatorze offline uruchom w Terminalu: sh /Volumes/Installer/install-macos.sh\n4. Maszyna kilka razy się zrestartuje. Gdy pojawi się pulpit macOS, kliknij \"Wysuń instalator\" na stronie maszyny.',
@@ -130,11 +140,22 @@ pl.update({
  'threads': 'wątków',
 })
 
+pl.update({
+ 'Active now': 'Aktywna teraz',
+ '{} has shut down': '{} została wyłączona',
+ 'Virtual machine {}': 'Maszyna wirtualna {}',
+ 'Choose the graphics for macOS': 'Wybierz grafikę dla macOS',
+ 'The computer turns off in {} s — press any key to stay': 'Komputer wyłączy się za {} s — naciśnij dowolny klawisz, żeby zostać',
+ 'Linux desktop (KDE)': 'Pulpit Linuxa (KDE)',
+ 'Turn off': 'Wyłącz komputer',
+ 'Keys 1–3 choose, Enter takes the highlighted one.': 'Klawisze 1–3 wybierają, Enter wybiera podświetloną kartę.',
+})
+
 missing = [i for i in ids if i not in pl]
 if missing:
     print("MISSING:", missing); sys.exit(1)
 out = ['msgid ""', 'msgstr ""', '"Content-Type: text/plain; charset=UTF-8\\n"', '"Language: pl\\n"', '"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\\n"', '']
-for i in ids:
-    out += ['msgctxt "AppWindow"', f'msgid "{i}"', f'msgstr "{pl[i]}"', '']
+for c, i in pairs:
+    out += [f'msgctxt "{c}"', f'msgid "{i}"', f'msgstr "{pl[i]}"', '']
 open('lang/pl/LC_MESSAGES/reims-manager.po', 'w').write('\n'.join(out))
 print(len(ids), "strings")

@@ -56,6 +56,27 @@ Then open **Reims Manager** from the menu. `./install.sh --uninstall` removes it
 
 To build only: `cargo build --release` (Rust 1.85 or later).
 
+## Boot straight into macOS (optional)
+
+`sudo ./boot/install.sh` adds a **macOS** entry to the computer's UEFI boot menu (on ASUS
+laptops: hold Esc or F8 at power on). It boots this same Linux, but instead of the desktop a
+full-screen screen (`reims-manager --boot` in [cage](https://github.com/cage-kiosk/cage)) asks
+which graphics macOS gets, then starts the VM full screen:
+
+- **XG Mobile**, **Built-in RTX** or **Radeon** on ASUS laptops with
+  [Asus GPU Tray](https://github.com/jkocon/Asus_GPU_Tray): the dock and the built-in dGPU are
+  switched live (~40 s) through its `asus-gpu-live@` unit; elsewhere, the dedicated or the
+  integrated GPU. Keys 1–3 and Enter work too.
+- The VM is given that GPU (`reims-ctl set --gpu`) and started.
+- When macOS shuts down, the screen asks again, with **Linux desktop (KDE)** and **Turn off**
+  beside it; the computer turns off by itself after 60 s.
+
+The entry boots the kernel's EFI stub with the bootloader's own initramfs and command line plus
+`systemd.unit=reims-boot.target`; the usual entry stays the default. `boot/` holds the session
+(`reims-boot.service`, `reims-boot.target`, `reims-boot-session`) and a polkit rule that lets the
+"Linux desktop" button start `graphical.target`. `sudo ./boot/install.sh --uninstall` removes it
+all. The VM's name comes from `~/.config/reims-manager/boot.conf` (`vm=NAME`), else the first VM.
+
 ## Notes
 
 - macOS's license allows it to run on Apple hardware only; whether you may run it elsewhere is
@@ -82,3 +103,11 @@ z akceleracją GPU — nakładka na [reims-vgpu](https://github.com/steelbrain/r
 - `reims-ctl doctor`, pobrane instalatory, aktualizacja reims-vgpu.
 
 Instalacja: `./install.sh` (buduje przez cargo, instaluje do `~/.local`).
+
+### Start prosto do macOS
+
+`sudo ./boot/install.sh` dodaje do menu startowego UEFI pozycję **macOS** (w laptopach ASUS:
+Esc albo F8 przy włączaniu). Startuje ten sam Linux, ale zamiast pulpitu pokazuje ekran wyboru
+grafiki (XG Mobile / wbudowany RTX / Radeon; przełączanie przez Asus GPU Tray na żywo), ustawia
+kartę maszynie i uruchamia macOS na pełnym ekranie. Po wyłączeniu macOS: wybór ponownie, pulpit
+Linuxa albo wyłączenie komputera (samo po 60 s). `--uninstall` usuwa wszystko.

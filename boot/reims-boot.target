@@ -1,0 +1,8 @@
+[Unit]
+Description=macOS (Reims) boot: the VM full screen instead of the desktop
+Documentation=https://github.com/jkocon/reims-manager
+Requires=multi-user.target
+Wants=reims-boot.service
+After=multi-user.target reims-boot.service
+Conflicts=rescue.service rescue.target
+AllowIsolate=yes

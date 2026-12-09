@@ -1,0 +1,21 @@
+#!/bin/sh
+# The "macOS" boot entry's session (reims-boot.service runs it as the user on tty1): cage, a
+# kiosk Wayland compositor, showing `reims-manager --boot` and then the VM's window full screen.
+#
+# cage draws on the integrated GPU only, and this session's EGL is Mesa's, so nothing here holds
+# an NVIDIA GPU: Asus GPU Tray can then switch between the built-in RTX and the XG Mobile live.
+# reims-manager drops both variables for reims-ctl, so the VM sees every GPU.
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin"
+igpu=/dev/dri/asus-igpu-card
+if [ ! -e "$igpu" ]; then
+    # Without Asus GPU Tray's udev link: the first card driven by amdgpu, i915 or xe.
+    for c in /sys/class/drm/card[0-9]; do
+        d=$(basename "$(readlink -f "$c/device/driver")" 2>/dev/null)
+        case "$d" in amdgpu|i915|xe) igpu=/dev/dri/$(basename "$c"); break ;; esac
+    done
+fi
+[ -e "$igpu" ] && export WLR_DRM_DEVICES="$(readlink -f "$igpu")"
+[ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ] &&
+    export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=reims
+exec cage -s -d -- reims-manager --boot

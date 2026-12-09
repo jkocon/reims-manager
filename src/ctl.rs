@@ -41,6 +41,9 @@ fn command() -> Result<Command> {
     let mut c = Command::new(bin);
     // reims-ctl colours its output on a terminal only, but be sure: the window shows plain text.
     c.env("NO_COLOR", "1").stdin(Stdio::null());
+    // The boot session pins its own EGL to Mesa and cage to the integrated GPU, so Asus GPU Tray
+    // can switch the NVIDIA GPUs under them; the VM's QEMU must see every GPU as usual.
+    c.env_remove("__EGL_VENDOR_LIBRARY_FILENAMES").env_remove("WLR_DRM_DEVICES");
     Ok(c)
 }
 
@@ -251,17 +254,19 @@ pub struct Gpu {
     /// Its number in `reims-ctl gpus`, which `set --gpu` takes.
     pub number: usize,
     pub name: String,
+    /// Its PCI vendor id, lower case: 10de NVIDIA, 1002 AMD, 8086 Intel.
+    pub vendor: String,
 }
 
 pub fn gpus() -> Vec<Gpu> {
     let Ok(text) = run(&["gpus".into()]) else {
         return Vec::new();
     };
-    let re = regex::Regex::new(r"^\s*(\d+)\.\s+(.+?)\s+\[[0-9a-fA-F]{4}:[0-9a-fA-F]{4}\]").unwrap();
+    let re = regex::Regex::new(r"^\s*(\d+)\.\s+(.+?)\s+\[([0-9a-fA-F]{4}):[0-9a-fA-F]{4}\]").unwrap();
     text.lines()
         .filter_map(|l| {
             let c = re.captures(l)?;
-            Some(Gpu { number: c[1].parse().ok()?, name: c[2].to_string() })
+            Some(Gpu { number: c[1].parse().ok()?, name: c[2].to_string(), vendor: c[3].to_lowercase() })
         })
         .collect()
 }

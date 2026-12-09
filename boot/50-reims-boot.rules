@@ -1,0 +1,13 @@
+// Reims Manager's "macOS" boot entry: its screen's "Linux desktop" button leaves
+// reims-boot.target for graphical.target (the login screen). Only that unit, only for a local,
+// active administrator.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "graphical.target" &&
+        action.lookup("verb") == "start" &&
+        (subject.isInGroup("wheel") || subject.isInGroup("sudo")) &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

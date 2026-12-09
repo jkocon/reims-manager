@@ -1,6 +1,7 @@
 // Reims Manager: a desktop window for reims-vgpu's macOS VMs on Linux. reims-ctl does the work;
 // this file wires its commands to the window (ui/app.slint), running each off the UI thread.
 
+mod boot;
 mod ctl;
 mod host;
 mod screen;
@@ -569,6 +570,9 @@ fn create(ui: &AppWindow) {
 }
 
 fn main() -> anyhow::Result<()> {
+    if std::env::args().any(|a| a == "--boot") {
+        return boot::run();
+    }
     let ui = AppWindow::new()?;
     let cpus = std::thread::available_parallelism().map(|n| n.get() as i32).unwrap_or(8);
     let mem = host_memory_gib();

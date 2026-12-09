@@ -1410,3 +1410,166 @@ export component AppWindow inherits Window {
         }
     }
 }
+
+// ---------------------------------------------------------------- boot screen
+
+// One graphics choice on the boot screen.
+export struct BootOption {
+    key: string,        // xg, dgpu, igpu
+    title: string,
+    sub: string,
+    available: bool,
+    reason: string,     // why it is not available
+    active: bool,       // the hardware is in this mode now
+}
+
+component BootCard inherits Rectangle {
+    in property <BootOption> opt;
+    in property <bool> preferred;
+    in property <int> number;
+    in property <image> icon;
+    callback clicked;
+    width: 250px;
+    height: 230px;
+    border-radius: 18px;
+    opacity: opt.available ? 1 : 0.45;
+    background: preferred ? #7c5cff40 : ta.has-hover && opt.available ? #ffffff1c : #ffffff10;
+    border-width: preferred ? 2px : 1px;
+    border-color: preferred ? Theme.accent : #ffffff22;
+    animate background { duration: 120ms; }
+    ta := TouchArea {
+        enabled: root.opt.available;
+        mouse-cursor: root.opt.available ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+    VerticalLayout {
+        padding: 22px;
+        spacing: 10px;
+        HorizontalLayout {
+            Rectangle {
+                width: 52px;
+                height: 52px;
+                border-radius: 14px;
+                background: root.preferred ? Theme.accent : #ffffff18;
+                Icon { source: root.icon; color: white; width: 26px; height: 26px; }
+            }
+            Rectangle { }
+            Text { text: root.number; color: #ffffff60; font-size: 15px; font-weight: 700; }
+        }
+        Rectangle { height: 6px; }
+        Text { text: root.opt.title; color: white; font-size: 20px; font-weight: 700; }
+        Text { text: root.opt.sub; color: #ffffffb0; font-size: 13px; wrap: word-wrap; }
+        Rectangle { }
+        if root.opt.active && root.opt.available: Pill { text: @tr("Active now"); tint: #46d483; }
+        if !root.opt.available: Text { text: root.opt.reason; color: #ffb4a8; font-size: 12px; wrap: word-wrap; }
+    }
+}
+
+export component BootWindow inherits Window {
+    title: "macOS";
+    background: #0d0b14;
+    in property <bool> on-top;
+    always-on-top: on-top;
+    in property <string> vm-name;
+    in property <[BootOption]> options;
+    in property <string> preferred;
+    // choose, switching, starting, running, after
+    in property <string> phase: "choose";
+    in property <string> message;
+    in property <string> error;
+    in property <string> progress;
+    in property <int> countdown: -1;
+    callback choose(string);
+    callback desktop();
+    callback power-off();
+    callback stay();
+
+    Wallpaper { lit: true; }
+    Rectangle { background: #0d0b14b8; }
+
+    fs := FocusScope {
+        key-pressed(e) => {
+            if root.phase == "choose" || root.phase == "after" {
+                root.stay();
+                if e.text == "1" && root.options.length > 0 && root.options[0].available { root.choose(root.options[0].key); }
+                if e.text == "2" && root.options.length > 1 && root.options[1].available { root.choose(root.options[1].key); }
+                if e.text == "3" && root.options.length > 2 && root.options[2].available { root.choose(root.options[2].key); }
+                if e.text == Key.Return {
+                    root.choose(root.preferred);
+                }
+            }
+            accept
+        }
+    }
+    init => { fs.focus(); }
+
+    VerticalLayout {
+        alignment: LayoutAlignment.center;
+        spacing: 26px;
+        padding: 40px;
+
+        VerticalLayout {
+            spacing: 6px;
+            Text { text: "macOS"; color: white; font-size: 44px; font-weight: 800; horizontal-alignment: center; }
+            Text {
+                text: root.phase == "after" ? @tr("{} has shut down", root.vm-name) : @tr("Virtual machine {}", root.vm-name);
+                color: #ffffffa0;
+                font-size: 15px;
+                horizontal-alignment: center;
+            }
+        }
+
+        if root.phase == "choose" || root.phase == "after": VerticalLayout {
+            spacing: 22px;
+            Text { text: @tr("Choose the graphics for macOS"); color: white; font-size: 18px; font-weight: 600; horizontal-alignment: center; }
+            HorizontalLayout {
+                alignment: LayoutAlignment.center;
+                spacing: 20px;
+                for o[i] in root.options: BootCard {
+                    opt: o;
+                    number: i + 1;
+                    preferred: o.key == root.preferred;
+                    icon: o.key == "xg" ? @image-url("icons/upload-cloud.svg") : o.key == "dgpu" ? @image-url("icons/monitor.svg") : @image-url("icons/cpu.svg");
+                    clicked => { root.choose(o.key); }
+                }
+            }
+            if root.error != "": Text { text: root.error; color: #ffb4a8; font-size: 13px; horizontal-alignment: center; wrap: word-wrap; }
+            if root.countdown >= 0: Text {
+                text: @tr("The computer turns off in {} s — press any key to stay", root.countdown);
+                color: #ffd27a;
+                font-size: 14px;
+                horizontal-alignment: center;
+            }
+            HorizontalLayout {
+                alignment: LayoutAlignment.center;
+                spacing: 12px;
+                Btn { text: @tr("Linux desktop (KDE)"); has-icon: true; icon: @image-url("icons/monitor.svg"); clicked => { root.desktop(); } }
+                Btn { text: @tr("Turn off"); kind: "danger"; has-icon: true; icon: @image-url("icons/power.svg"); clicked => { root.power-off(); } }
+            }
+            Text { text: @tr("Keys 1–3 choose, Enter takes the highlighted one."); color: #ffffff60; font-size: 12px; horizontal-alignment: center; }
+        }
+
+        if root.phase != "choose" && root.phase != "after": VerticalLayout {
+            spacing: 14px;
+            alignment: LayoutAlignment.center;
+            Text { text: root.message; color: white; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+            HorizontalLayout {
+                alignment: LayoutAlignment.center;
+                Rectangle {
+                    width: 320px;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: #ffffff20;
+                    clip: true;
+                    dot := Rectangle {
+                        width: 90px;
+                        border-radius: 2px;
+                        background: Theme.accent;
+                        x: -90px + mod(animation-tick() / 4ms, 410) * 1px;
+                    }
+                }
+            }
+            Text { text: root.progress; color: #ffffff90; font-size: 13px; horizontal-alignment: center; wrap: word-wrap; }
+        }
+    }
+}

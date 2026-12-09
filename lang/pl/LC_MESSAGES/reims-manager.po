@@ -383,3 +383,35 @@ msgstr "wyłączony"
 msgctxt "AppWindow"
 msgid "threads"
 msgstr "wątków"
+
+msgctxt "BootCard"
+msgid "Active now"
+msgstr "Aktywna teraz"
+
+msgctxt "BootWindow"
+msgid "Choose the graphics for macOS"
+msgstr "Wybierz grafikę dla macOS"
+
+msgctxt "BootWindow"
+msgid "Keys 1–3 choose, Enter takes the highlighted one."
+msgstr "Klawisze 1–3 wybierają, Enter wybiera podświetloną kartę."
+
+msgctxt "BootWindow"
+msgid "Linux desktop (KDE)"
+msgstr "Pulpit Linuxa (KDE)"
+
+msgctxt "BootWindow"
+msgid "The computer turns off in {} s — press any key to stay"
+msgstr "Komputer wyłączy się za {} s — naciśnij dowolny klawisz, żeby zostać"
+
+msgctxt "BootWindow"
+msgid "Turn off"
+msgstr "Wyłącz komputer"
+
+msgctxt "BootWindow"
+msgid "Virtual machine {}"
+msgstr "Maszyna wirtualna {}"
+
+msgctxt "BootWindow"
+msgid "{} has shut down"
+msgstr "{} została wyłączona"
