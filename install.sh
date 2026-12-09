@@ -14,9 +14,15 @@ if [[ ${1:-} == --uninstall ]]; then
   exit 0
 fi
 
-command -v cargo >/dev/null || { echo "Needs Rust (cargo): pacman -S rust, or https://rustup.rs" >&2; exit 1; }
-cargo build --release --locked
-install -Dm755 target/release/reims-manager "$bin/reims-manager"
+# A release archive carries a prebuilt ./reims-manager; a checkout is built here.
+if [[ -x ./reims-manager && -f ./reims-manager ]]; then
+  built=./reims-manager
+else
+  command -v cargo >/dev/null || { echo "Needs Rust (cargo): pacman -S rust, or https://rustup.rs" >&2; exit 1; }
+  cargo build --release --locked
+  built=target/release/reims-manager
+fi
+install -Dm755 "$built" "$bin/reims-manager"
 install -Dm644 packaging/reims-manager.svg "$icons/reims-manager.svg"
 install -Dm644 packaging/reims-manager.desktop "$apps/reims-manager.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$apps" 2>/dev/null || true
