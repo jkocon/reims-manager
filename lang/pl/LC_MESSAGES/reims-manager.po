@@ -393,12 +393,12 @@ msgid "Choose the graphics for macOS"
 msgstr "Wybierz grafikę dla macOS"
 
 msgctxt "BootWindow"
-msgid "Keys 1–3 choose, Enter takes the highlighted one."
-msgstr "Klawisze 1–3 wybierają, Enter wybiera podświetloną kartę."
-
-msgctxt "BootWindow"
 msgid "Linux desktop (KDE)"
 msgstr "Pulpit Linuxa (KDE)"
+
+msgctxt "BootWindow"
+msgid "Number keys choose, Enter takes the highlighted one."
+msgstr "Klawisze z numerami wybierają, Enter wybiera podświetloną kartę."
 
 msgctxt "BootWindow"
 msgid "The computer turns off in {} s — press any key to stay"

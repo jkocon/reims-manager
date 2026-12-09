@@ -165,6 +165,8 @@ fn options(h: &Hw) -> Vec<BootOption> {
         reason: SharedString::new(),
         active: h.asus && now == "igpu",
     });
+    // Only what can be used now: an XG Mobile that is not docked, or a dGPU turned off, is left out.
+    v.retain(|o| o.available);
     v
 }
 
@@ -419,8 +421,14 @@ pub fn run() -> Result<()> {
         });
     }
 
-    // REIMS_BOOT_AUTO=1 (for tests): no choice, the remembered one at once.
-    if std::env::var("REIMS_BOOT_AUTO").as_deref() == Ok("1") {
+    // One GPU only: nothing to ask, macOS starts at once. REIMS_BOOT_AUTO=1 (for tests) takes the
+    // remembered choice at once too.
+    let single = {
+        use slint::Model;
+        ui.get_options().row_count() == 1
+    };
+    let forced = std::env::var("REIMS_BOOT_PHASE").is_ok();
+    if (single && !forced) || std::env::var("REIMS_BOOT_AUTO").as_deref() == Ok("1") {
         let k = ui.get_preferred();
         ui.invoke_choose(k);
     }
@@ -483,9 +491,13 @@ mod tests {
     fn xg_needs_the_dock() {
         let h = Hw { asus: true, ..Default::default() };
         let o = options(&h);
-        assert_eq!(o.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["xg", "dgpu", "igpu"]);
-        assert!(!o[0].available);
-        assert!(o[1].available && o[1].active);
-        assert!(o[2].available);
+        assert_eq!(o.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["dgpu", "igpu"]);
+        assert!(o[0].active);
+        let docked = Hw { asus: true, egpu_connected: true, ..Default::default() };
+        if Path::new(LIVE_UNIT).exists() {
+            assert_eq!(options(&docked)[0].key, "xg");
+        }
+        let alone = Hw { asus: true, dgpu_disable: true, ..Default::default() };
+        assert_eq!(options(&alone).len(), 1);
     }
 }

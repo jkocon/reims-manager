@@ -71,7 +71,8 @@ which graphics macOS gets, then starts the VM full screen:
 - **XG Mobile**, **Built-in RTX** or **Radeon** on ASUS laptops with
   [Asus GPU Tray](https://github.com/jkocon/Asus_GPU_Tray): the dock and the built-in dGPU are
   switched live (~40 s) through its `asus-gpu-live@` unit; elsewhere, the dedicated or the
-  integrated GPU. Keys 1–3 and Enter work too.
+  integrated GPU. Only GPUs that are there now are shown (no XG Mobile card without the dock);
+  with a single one, macOS starts at once. Number keys and Enter work too.
 - The VM is given that GPU (`reims-ctl set --gpu`) and started.
 - When macOS shuts down, the screen asks again, with **Linux desktop (KDE)** and **Turn off**
   beside it; the computer turns off by itself after 60 s.
@@ -113,7 +114,8 @@ Instalacja: `./install.sh` (buduje przez cargo, instaluje do `~/.local`).
 
 `sudo ./boot/install.sh` dodaje pozycję **macOS (Reims)** do menu Limine oraz **macOS** do menu
 startowego UEFI (w laptopach ASUS: Esc albo F8 przy włączaniu). Startuje ten sam Linux, ale zamiast pulpitu pokazuje ekran wyboru
-grafiki (XG Mobile / wbudowany RTX / Radeon; przełączanie przez Asus GPU Tray na żywo), ustawia
+grafiki (XG Mobile / wbudowany RTX / Radeon; tylko podłączone karty, przy jednej od razu startuje;
+przełączanie przez Asus GPU Tray na żywo), ustawia
 kartę maszynie i uruchamia macOS na pełnym ekranie. Po wyłączeniu macOS: wybór ponownie, pulpit
 Linuxa albo wyłączenie komputera (samo po 60 s). `--uninstall` usuwa wszystko.
 

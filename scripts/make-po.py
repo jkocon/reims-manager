@@ -148,7 +148,7 @@ pl.update({
  'The computer turns off in {} s — press any key to stay': 'Komputer wyłączy się za {} s — naciśnij dowolny klawisz, żeby zostać',
  'Linux desktop (KDE)': 'Pulpit Linuxa (KDE)',
  'Turn off': 'Wyłącz komputer',
- 'Keys 1–3 choose, Enter takes the highlighted one.': 'Klawisze 1–3 wybierają, Enter wybiera podświetloną kartę.',
+ 'Number keys choose, Enter takes the highlighted one.': 'Klawisze z numerami wybierają, Enter wybiera podświetloną kartę.',
 })
 
 missing = [i for i in ids if i not in pl]

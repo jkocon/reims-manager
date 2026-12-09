@@ -1729,7 +1729,7 @@ export component BootWindow inherits Window {
                 Btn { text: @tr("Linux desktop (KDE)"); has-icon: true; icon: @image-url("icons/monitor.svg"); clicked => { root.desktop(); } }
                 Btn { text: @tr("Turn off"); kind: "danger"; has-icon: true; icon: @image-url("icons/power.svg"); clicked => { root.power-off(); } }
             }
-            Text { text: @tr("Keys 1–3 choose, Enter takes the highlighted one."); color: #ffffff60; font-size: 12px; horizontal-alignment: center; }
+            Text { text: @tr("Number keys choose, Enter takes the highlighted one."); color: #ffffff60; font-size: 12px; horizontal-alignment: center; }
         }
 
         if root.phase != "choose" && root.phase != "after": VerticalLayout {

@@ -10,7 +10,8 @@ A desktop app for [reims-vgpu](https://github.com/steelbrain/reims-vgpu) macOS V
 - Live VM screen on the monitor and in the sidebar thumbnail (QMP `screendump` every 3 s).
 - **Boot straight into macOS**: `sudo ./boot/install.sh` adds *macOS (Reims)* to Limine's menu and
   a *macOS* UEFI entry. They start a full-screen screen that asks for the graphics (XG Mobile,
-  built-in RTX or Radeon on ASUS laptops with Asus GPU Tray, switched live), then runs the VM full
+  built-in RTX or Radeon on ASUS laptops with Asus GPU Tray, switched live; only GPUs that are
+  there now, and none asked for when there is one), then runs the VM full
   screen; after macOS shuts down, choose again, go to the Linux desktop, or power off.
 
 **Install**
