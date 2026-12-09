@@ -424,6 +424,19 @@ pub fn run() -> Result<()> {
         let k = ui.get_preferred();
         ui.invoke_choose(k);
     }
+    // REIMS_BOOT_PHASE=switching|after (for screenshots): shows that screen, doing nothing.
+    match std::env::var("REIMS_BOOT_PHASE").as_deref() {
+        Ok("switching") => {
+            ui.set_phase("switching".into());
+            ui.set_message(tr("Switching to the XG Mobile…").into());
+            ui.set_progress("egpu_enable -> 1".into());
+        }
+        Ok("after") => {
+            ui.set_phase("after".into());
+            ui.set_countdown(42);
+        }
+        _ => {}
+    }
     // REIMS_BOOT_WINDOWED=1 (for screenshots): a window, not the whole screen.
     if std::env::var("REIMS_BOOT_WINDOWED").as_deref() != Ok("1") {
         ui.window().set_fullscreen(true);

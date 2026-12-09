@@ -64,6 +64,10 @@ laptops: hold Esc or F8 at power on). It boots this same Linux, but instead of t
 full-screen screen (`reims-manager --boot` in [cage](https://github.com/cage-kiosk/cage)) asks
 which graphics macOS gets, then starts the VM full screen:
 
+![Boot screen: choose the graphics](docs/boot-choose.png)
+
+<img src="docs/boot-switching.png" width="49%" alt="Switching to the XG Mobile"> <img src="docs/boot-after.png" width="49%" alt="After macOS shuts down">
+
 - **XG Mobile**, **Built-in RTX** or **Radeon** on ASUS laptops with
   [Asus GPU Tray](https://github.com/jkocon/Asus_GPU_Tray): the dock and the built-in dGPU are
   switched live (~40 s) through its `asus-gpu-live@` unit; elsewhere, the dedicated or the
@@ -112,3 +116,5 @@ startowego UEFI (w laptopach ASUS: Esc albo F8 przy włączaniu). Startuje ten s
 grafiki (XG Mobile / wbudowany RTX / Radeon; przełączanie przez Asus GPU Tray na żywo), ustawia
 kartę maszynie i uruchamia macOS na pełnym ekranie. Po wyłączeniu macOS: wybór ponownie, pulpit
 Linuxa albo wyłączenie komputera (samo po 60 s). `--uninstall` usuwa wszystko.
+
+![Ekran startowy](docs/boot-choose.png)
